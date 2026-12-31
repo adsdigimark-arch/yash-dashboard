@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yash Kapadne | Ad Sales Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --line:#e4e7ec; --line2:#eef0f3; --text:#101828; --muted:#667085; --faint:#98a2b3;
+  --accent:#2563eb; --accent-bg:#eff4ff; --good:#067647; --good-bg:#ecfdf3; --bad:#b42318; --bad-bg:#fef3f2;
+  --warn:#b54708; --warn-bg:#fffaeb; --row-hover:#f9fafb; --shadow:0 1px 2px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0c111d; --panel:#161b26; --line:#2a3140; --line2:#1f2533; --text:#f0f2f5; --muted:#98a2b3; --faint:#667085;
+  --accent:#5b8def; --accent-bg:#1a2540; --good:#47cd89; --good-bg:#0f2a1e; --bad:#f97066; --bad-bg:#2d1413;
+  --warn:#fdb022; --warn-bg:#2b200c; --row-hover:#1c2230; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+h1 small{font-weight:500;color:var(--muted);font-size:13px;margin-left:8px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 10px;cursor:pointer;color:var(--muted);font-weight:500;font-size:13px}
+.seg button.on{background:var(--accent-bg);color:var(--accent)}
+.seg button+button{border-left:1px solid var(--line)}
+input[type=date],select,input[type=text],input[type=password]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 8px;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:500;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.kpi .l{color:var(--muted);font-size:12px;font-weight:500}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .s{color:var(--faint);font-size:12px;margin-top:2px}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button.on{color:var(--text);border-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel);position:sticky;top:0;cursor:pointer;user-select:none}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap}
+tr:hover td{background:var(--row-hover)}
+td.name{white-space:normal;min-width:260px;max-width:420px}
+.lvl1 td.name{padding-left:28px}.lvl2 td.name{padding-left:48px}
+.lvl0 td{font-weight:600}
+.caret{display:inline-block;width:16px;color:var(--faint);cursor:pointer}
+.sub{color:var(--faint);font-size:12px}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.muted{background:var(--line2);color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.clickable{cursor:pointer}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:11;transform:translateX(100%);transition:transform .2s;overflow-y:auto;padding:20px}
+.drawer.open{transform:none}.drawer-bg.open{display:block}
+.drawer h2{margin:0 0 4px;font-size:18px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:13px;margin:12px 0}
+.kv div:nth-child(odd){color:var(--muted)}
+.tl{list-style:none;margin:12px 0 0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:0 0 14px 16px}
+.tl li:before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--faint)}
+.tl li.ad:before{border-color:var(--accent);background:var(--accent)}
+.tl li.buy:before{border-color:var(--good);background:var(--good)}
+.tl li.ev:before{border-color:var(--warn)}
+.tl .t{font-size:12px;color:var(--faint)}
+.tl .w{font-weight:600}
+.section{padding:16px}
+.section h3{margin:0 0 6px;font-size:15px}
+.section p{margin:4px 0 10px;color:var(--muted)}
+pre{background:var(--line2);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:12px;margin:6px 0 14px;white-space:pre-wrap;word-break:break-all}
+.status{display:flex;gap:8px;align-items:center;margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+.grid2>.section+.section{border-left:1px solid var(--line)}
+#gate{max-width:340px;margin:18vh auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+#gate h1{margin-bottom:12px}#gate input{width:100%;margin-bottom:10px;padding:9px}
+.hide{display:none!important}
+.amounts{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:500;color:var(--muted)}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.adlink{color:inherit;text-decoration:none;border-bottom:1px dashed var(--faint);cursor:pointer}
+.adlink:hover{color:var(--accent);border-color:var(--accent)}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.mbg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(980px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media (max-width:800px){.modal{grid-template-columns:1fr}}
+.mview{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;position:relative;border-radius:14px 0 0 14px}
+@media (max-width:800px){.mview{border-radius:14px 14px 0 0}}
+.mview img,.mview video{max-width:100%;max-height:70vh;display:block}
+.mplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;text-decoration:none;background:rgba(0,0,0,.35)}
+.mplay span.big{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);color:#111;display:flex;align-items:center;justify-content:center;font-size:26px;padding-left:4px}
+.mstrip{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#111;width:100%}
+.mstrip button{border:2px solid transparent;padding:0;background:none;cursor:pointer;border-radius:6px;overflow:hidden;flex:none;width:56px;height:56px;position:relative}
+.mstrip button.on{border-color:var(--accent)}
+.mstrip img{width:100%;height:100%;object-fit:cover}
+.mstrip .vt{position:absolute;right:3px;bottom:2px;color:#fff;font-size:11px;text-shadow:0 0 3px #000}
+.minfo{padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.minfo h2{margin:0;font-size:17px}
+.mcopy{white-space:pre-wrap;font-size:13px;color:var(--text);background:var(--line2);border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mstats div{background:var(--line2);border-radius:8px;padding:8px 10px}
+.mstats b{display:block;font-size:16px}
+.mactions{display:flex;flex-wrap:wrap;gap:8px}
+.mactions a.btn{text-decoration:none;color:inherit}
+
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (max-width:900px){.charts{grid-template-columns:1fr}}
+.chart{padding:14px 14px 8px}
+.chart h3{margin:0;font-size:14px}.chart svg{display:block;width:100%;height:auto;margin-top:6px}
+.chart text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .bar{fill:var(--accent)}.chart .hit{fill:transparent}.chart .hit:hover+.bar,.chart g:focus .bar{opacity:.75}
+.chart g:focus{outline:none}
+.chart .axis{stroke:var(--line);stroke-width:1}
+#tip{position:fixed;z-index:30;background:var(--text);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;pointer-events:none;display:none}
+td.l,th.l{text-align:left!important}
+td.wrapc{white-space:normal;min-width:180px;max-width:300px}
+tr.tot td{font-weight:700;border-top:1px solid var(--line)}
+tr.rest td{color:var(--muted)}
+.lvl1 td{color:var(--muted)}
+.step{display:flex;gap:10px;align-items:flex-start}
+#more{display:block;margin:12px auto}
+</style>
+</head>
+<body>
+<div id="gate">
+  <h1>Yash Kapadne · Ad Sales</h1>
+  <input id="pass" type="password" placeholder="Passcode" autofocus autocomplete="current-password">
+  <button class="btn primary" id="go" style="width:100%">Open dashboard</button>
+  <p class="sub" id="gateMsg"></p>
+</div>
+<div class="wrap hide" id="app">
+  <header>
+    <h1>Yash Kapadne · Ad Sales <small id="lastSync"></small></h1>
+    <div class="controls">
+      <div class="seg" id="presets">
+        <button data-d="7">7d</button><button data-d="30">30d</button><button data-d="90">90d</button><button data-d="month">This month</button><button data-d="year" class="on">This year</button>
+      </div>
+      <input type="date" id="from" aria-label="From"><input type="date" id="to" aria-label="To">
+      <div class="seg" id="est" title="Older orders carry no tracking. Their ad is estimated from the hour of purchase.">
+        <button data-e="1" class="on">Exact + estimated</button><button data-e="0">Exact only</button>
+      </div>
+      <button class="btn" id="syncBtn">Sync now</button>
+    </div>
+  </header>
+  <div class="kpis" id="kpis"></div>
+  <div id="notes"></div>
+  <div class="tabs" id="tabs">
+    <button data-t="over" class="on">Overview</button><button data-t="ads">Ads</button><button data-t="leads">Leads</button>
+    <button data-t="pay">Payments</button><button data-t="import">Import</button><button data-t="setup">Setup</button>
+  </div>
+  <section id="t-over">
+    <div class="charts" id="charts"></div>
+    <div class="panel"><div class="tablewrap"><table id="monthTable"></table></div></div>
+    <p class="sub">₹51 signups and spend are by date. 999 buyers and 1:1 sales are by batch date from the consultation sheet.</p>
+  </section>
+  <section id="t-ads" class="panel hide">
+    <div class="toolbar">
+      <div class="seg" id="level"><button data-l="creative" class="on">Creatives</button><button data-l="campaign">Campaigns</button><button data-l="adset">Ad sets</button><button data-l="ad">Ads</button></div>
+      <div class="controls"><span class="sub">Click an ad name to see its photo or video.</span><button class="btn" id="adsCsv">Download CSV</button></div>
+    </div>
+    <div class="tablewrap"><table id="adsTable"></table></div>
+  </section>
+  <section id="t-leads" class="panel hide">
+    <div class="toolbar">
+      <div class="controls">
+        <input type="text" id="lq" placeholder="Search name, phone, email" style="min-width:210px">
+        <select id="lstage" aria-label="Stage"><option value="">All leads</option><option value="b9">Bought 999</option><option value="up">1:1 closed</option><option value="open">Paid, not marked Closed</option><option value="pend">Payment pending</option><option value="hot">Hot lead, not closed</option><option value="only">Only ₹51</option></select>
+        <select id="lad" aria-label="Ad"></select>
+      </div>
+      <div class="controls"><span class="sub" id="lcount"></span><button class="btn" id="leadsCsv">Download CSV</button></div>
+    </div>
+    <div class="tablewrap"><table id="leadsTable"></table></div><button class="btn hide" id="more">Show more</button>
+  </section>
+  <section id="t-pay" class="panel hide">
+    <div class="toolbar"><div class="controls"><input type="text" id="search" placeholder="Search name, email, phone" style="min-width:210px"><select id="ptier" aria-label="Product"></select></div><span class="sub" id="buyerCount"></span></div>
+    <div class="tablewrap"><table id="buyersTable"></table></div>
+  </section>
+  <section id="t-import" class="panel hide">
+    <div class="grid2" style="border-bottom:1px solid var(--line)">
+      <div class="section">
+        <h3>1:1 consultation sheet</h3>
+        <p>Open the Master Sheet tab, choose File → Download → CSV, and upload it here. Uploading again updates the same people.</p>
+        <p><input type="file" id="fSheet" accept=".csv"></p><button class="btn primary" id="bSheet">Import sheet</button><p class="sub" id="mSheet"></p>
+      </div>
+      <div class="section">
+        <h3>TagMango orders</h3>
+        <p>Upload the orders CSV as it comes from TagMango. The product is read from the price; choose it yourself for 1:1 instalments.</p>
+        <select id="pTier"><option value="">Read from price</option><option value="frontend">₹51 bootcamp</option><option value="backend">₹999 offer</option><option value="program">1:1 program (incl. instalments)</option></select>
+        <p><input type="file" id="fPay" accept=".csv"></p><button class="btn primary" id="bPay">Import orders</button><p class="sub" id="mPay"></p>
+      </div>
+    </div>
+    <div class="section">
+      <h3>2026 history file (one time)</h3>
+      <p>Loads past orders, estimated ads, Meta spend and the consultation sheet from the file you received with this dashboard.</p>
+      <p><input type="file" id="fSeed" accept=".json"></p><button class="btn primary" id="bSeed">Load history</button><p class="sub" id="mSeed"></p>
+    </div>
+  </section>
+  <section id="t-setup" class="panel hide">
+    <div class="section" id="setupStatus"></div>
+    <div class="section" style="border-top:1px solid var(--line)">
+      <h3>1. Tracking script: landing page header</h3>
+      <p>It records which ad brought each visitor and passes that on to the TagMango checkout link.</p><pre id="snip"></pre>
+      <h3>2. Meta ads: URL parameters (Ad → Tracking → URL parameters)</h3>
+      <p>Paste this on every ad. Without it the exact ad cannot be known.</p>
+      <pre>utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign={{campaign.name}}&amp;utm_term={{adset.name}}&amp;utm_content={{ad.name}}&amp;campaign_id={{campaign.id}}&amp;adset_id={{adset.id}}&amp;ad_id={{ad.id}}</pre>
+      <h3>3. TagMango webhook</h3><p>For the ₹51 and ₹999 products:</p><pre id="tmUrl"></pre><p>For the 1:1 program, so instalments are counted correctly:</p><pre id="tmUrl2"></pre>
+    </div>
+  </section>
+</div>
+<div class="drawer-bg" id="dbg"></div><aside class="drawer" id="drawer"></aside>
+<div class="mbg" id="mbg"><div class="modal" id="modal"></div></div><div id="tip"></div>
+<script src="/funnel.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => n == null || !isFinite(n) ? '–' : '₹' + Math.round(n).toLocaleString('en-IN');
+const num = (n) => n ? (+n).toLocaleString('en-IN', { maximumFractionDigits: 1 }) : '–';
+const n0 = (n) => (+n || 0).toLocaleString('en-IN');
+const ist = (d) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dmy = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { timeZone: 'UTC', day: '2-digit', month: 'short', year: '2-digit' }) : '–';
+const moName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'short', year: '2-digit' });
+const dayStr = (off) => new Date(Date.now() + 5.5 * 3600e3 - off * 86400e3).toISOString().slice(0, 10);
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
+const per = (a, b) => b ? inr(a / b) : '–';
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
+const S = { pass: store('yk_pass') || '', from: dayStr(0).slice(0, 4) + '-01-01', to: dayStr(0), est: true, level: 'creative', sort: { k: 'b9', d: -1 }, open: new Set(), show: 200, D: null, F: null, buyers: null };
+
+async function api(path, opts = {}) {
+  if (window.PREVIEW) return window.PREVIEW(path, opts);
+  const r = await fetch(path, { ...opts, headers: { 'x-pass': S.pass, 'content-type': 'application/json', ...(opts.headers || {}) } });
+  if (r.status === 401) { showGate('Wrong passcode'); throw new Error('unauthorized'); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Server error ' + r.status);
+  return r.json();
+}
+function showGate(msg) { $('#gate').classList.remove('hide'); $('#app').classList.add('hide'); $('#gateMsg').textContent = msg || ''; }
+async function enter() {
+  S.pass = ($('#pass').value || S.pass).trim().toLowerCase().replace(/\s+/g, '');
+  try { await loadAll(); } catch (e) { if (e.message !== 'unauthorized') showGate(e.message); return; }
+  store('yk_pass', S.pass);
+  $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
+  if (!window.PREVIEW) api('/api/sync?auto=1&days=3', { method: 'POST' }).then((r) => { if (!r.skipped) loadAll(); }).catch(() => {});
+}
+$('#go').onclick = enter; $('#pass').onkeydown = (e) => e.key === 'Enter' && enter();
+
+let seq = 0;
+async function loadAll() {
+  const my = ++seq, D = await api(`/api/data?from=${S.from}&to=${S.to}`);
+  if (my !== seq) return; // a newer date range was picked meanwhile
+  S.D = D; S.buyers = null; render();
+  if (!$('#t-pay').classList.contains('hide')) loadPayments();
+}
+function render() {
+  S.F = Funnel.build(S.D, { est: S.est }); S.show = 200;
+  $('#lastSync').textContent = window.PREVIEW ? 'preview' : S.D.lastSync ? 'synced ' + ist(S.D.lastSync.at) : '';
+  renderKpis(); renderOver(); renderAds(); renderLeads(); renderSetup();
+}
+
+function renderKpis() {
+  const { total: t, cut, last } = S.F, upto = cut && cut < S.to.slice(0, 7) && t.b9 ? `, up to ${moName(cut)}` : '';
+  const k = [
+    ['Ad spend', inr(t.spend), `${per(t.spend, t.su)} per ₹51 signup`],
+    ['₹51 signups', n0(t.su), `${n0(t.exact)} with exact ad`],
+    ['999 buyers', n0(t.b9), `${pct(t.b9, t.suC)} of signups · ${per(t.spendC, t.b9)} each${upto}`],
+    ['1:1 closed', n0(t.up), `${pct(t.up, t.b9)} of 999 buyers${t.open ? ` · ${t.open} more paid` : ''}`],
+    ['1:1 collected', inr(t.got), `${inr(t.pend)} pending`],
+  ];
+  $('#kpis').innerHTML = k.map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  const notes = [];
+  const blank = S.F.buyers.filter((b) => b.up === 'closed' && !b.got).length;
+  if (last && last < S.to && t.su) notes.push(`999 and 1:1 results are filled in up to ${dmy(last)}. Upload the latest consultation sheet to see later batches.`);
+  if (blank) notes.push(`${blank} closed 1:1 sales have no amount in the sheet, so the collected total is lower than the real one.`);
+  $('#notes').innerHTML = notes.length ? `<div class="note">${notes.join('<br>')}</div>` : '';
+}
+
+// ---- Overview ----
+function barChart(title, key, needKnown) {
+  const M = S.F.months, W = 380, H = 170, L = 34, B = 22, T = 16;
+  const vals = M.map((m) => (needKnown && !m.known ? null : m[key])), max = Math.max(1, ...vals.map((v) => v || 0));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find((s) => max / s <= 4) || max, top = Math.ceil(max / step) * step;
+  const y = (v) => T + (H - T - B) * (1 - v / top), bw = (W - L) / Math.max(M.length, 1), w = Math.min(20, bw * .62), peak = vals.indexOf(Math.max(...vals.map((v) => v || 0)));
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += `<line class="axis" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${n0(v)}</text>`;
+  M.forEach((m, i) => {
+    const cx = L + bw * (i + .5), v = vals[i], h = v ? Math.max(2, y(0) - y(v)) : 0, r = Math.min(4, h), x = cx - w / 2, yb = y(0);
+    g += `<g tabindex="0" data-tip="${moName(m.mo)}: ${v == null ? 'no data yet' : n0(v)}"><rect class="hit" x="${L + bw * i}" y="${T}" width="${bw}" height="${H - T - B}"/>` +
+      (v ? `<path class="bar" d="M${x},${yb}V${yb - h + r}Q${x},${yb - h} ${x + r},${yb - h}H${x + w - r}Q${x + w},${yb - h} ${x + w},${yb - h + r}V${yb}Z"/>` : '') +
+      (i === peak && v ? `<text x="${cx}" y="${yb - h - 5}" text-anchor="middle" style="fill:var(--text);font-weight:600">${n0(v)}</text>` : '') + '</g>' +
+      (M.length < 9 || i % Math.ceil(M.length / 12) === 0 ? `<text x="${cx}" y="${H - 6}" text-anchor="middle">${moName(m.mo).slice(0, 3)}</text>` : '');
+  });
+  return `<div class="panel chart"><h3>${title}</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title} by month">${g}</svg></div>`;
+}
+function renderOver() {
+  const { months: M, total: t } = S.F;
+  $('#charts').innerHTML = M.length ? barChart('₹51 signups', 'su') + barChart('999 buyers', 'b9', true) + barChart('1:1 closed', 'up', true) : '';
+  const row = (m, name, cls = '') => { const k = m.known !== false; const x = (v) => k ? v : '<span class="sub">no data</span>';
+    return `<tr class="${cls}"><td>${name}</td><td>${inr(m.spend)}</td><td>${num(m.su)}</td><td>${per(m.spend, m.su)}</td><td>${x(num(m.b9))}</td><td>${x(per(m.spendC, m.b9))}</td><td>${x(num(m.up))}</td><td>${x(num(m.open))}</td><td>${x(m.got ? inr(m.got) : m.up ? '<span class="sub">not filled</span>' : '–')}</td><td>${x(m.pend ? inr(m.pend) : '–')}</td></tr>`; };
+  $('#monthTable').innerHTML = M.length ? `<thead><tr>${['Month', 'Ad spend', '₹51 signups', 'Cost / signup', '999 buyers', 'Cost / 999 buyer', '1:1 closed', 'Paid, not marked Closed', '1:1 collected', 'Pending'].map((h) => `<th style="cursor:default">${h}</th>`).join('')}</tr></thead><tbody>${M.map((m) => row(m, moName(m.mo))).join('')}${row(t, 'Total', 'tot')}</tbody>`
+    : '<tbody><tr><td class="empty">No data in this range. Load the history file or orders from the Import tab.</td></tr></tbody>';
+}
+const tip = $('#tip');
+const showTip = (g, x, y) => { tip.textContent = g.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = y - 34 + 'px'; };
+$('#charts').onmousemove = (e) => { const g = e.target.closest('[data-tip]'); g ? showTip(g, e.clientX, e.clientY) : (tip.style.display = 'none'); };
+$('#charts').onmouseleave = () => (tip.style.display = 'none');
+$('#charts').addEventListener('focusin', (e) => { const g = e.target.closest('[data-tip]'); if (g) { const r = g.getBoundingClientRect(); showTip(g, r.left, r.top + 30); } });
+$('#charts').addEventListener('focusout', () => (tip.style.display = 'none'));
+
+// ---- Ads ----
+const COLS = {
+  spend: ['Spend', '', (n) => n.spend, (n) => n.spend ? inr(n.spend) : '–'],
+  su: ['₹51 signups', 'Orders matched to this ad', (n) => n.su, (n) => num(n.su)],
+  cps: ['Cost / signup', 'Spend ÷ matched signups', (n) => n.su && n.spend ? n.spend / n.su : Infinity, (n) => n.spend ? per(n.spend, n.su) : '–'],
+  b9: ['999 buyers', '', (n) => n.b9, (n) => n.b9 ? `<b>${num(n.b9)}</b>` : '–'],
+  conv: ['51 → 999', '999 buyers ÷ signups, in months where both are known. Shown from 30 signups.', (n) => n.suC >= 30 ? n.b9 / n.suC : -1, (n) => n.suC >= 30 ? pct(n.b9, n.suC) : '–'],
+  cpb: ['Cost / 999 buyer', 'Spend ÷ 999 buyers, in months where both are known', (n) => n.b9 && n.spendC ? n.spendC / n.b9 : Infinity, (n) => n.spendC ? per(n.spendC, n.b9) : '–'],
+  up: ['1:1 closed', '', (n) => n.up, (n) => n.up ? `<b>${num(n.up)}</b>` : '–'],
+  got: ['1:1 collected', 'Amounts written in the sheet; blanks are not counted', (n) => n.got, (n) => n.got ? inr(n.got) : '–'],
+  mp: ['Meta purchases', 'What Meta itself reported', (n) => n.mp, (n) => num(n.mp)],
+  ctr: ['CTR (link)', '', (n) => n.impr ? n.clicks / n.impr : -1, (n) => pct(n.clicks, n.impr)],
+  lpv: ['Page views', 'Landing page views', (n) => n.lpv, (n) => num(n.lpv)],
+};
+function adRows() {
+  const { k, d } = S.sort, val = (n) => (k === 'name' ? n.name.toLowerCase() : COLS[k][2](n));
+  const cmp = (a, b) => { const x = val(a), y = val(b); if (x === y) return b.su - a.su; if (x === Infinity) return 1; if (y === Infinity) return -1; return (x < y ? -1 : 1) * d; };
+  const R = S.F.rows(S.level);
+  return { cmp, main: R.filter((n) => n.key[0] !== '~').sort(cmp), rest: R.filter((n) => n.key[0] === '~').sort((a, b) => (a.key < b.key ? 1 : -1)) };
+}
+function renderAds() {
+  const { main, rest, cmp } = adRows(), { k, d } = S.sort, arrow = (c) => (k === c ? (d > 0 ? ' ↑' : ' ↓') : '');
+  const best = (n) => Object.values(n.ads).sort((a, b) => b.b9 - a.b9 || b.su - a.su || b.spend - a.spend)[0]?.ad;
+  const cells = (n) => Object.values(COLS).map((c) => `<td>${c[3](n)}</td>`).join('');
+  const row = (n, cls, kids) => { const ad = n.ad || (S.level === 'creative' || S.level === 'ad' ? best(n) : null);
+    return `<tr class="${cls}"><td class="name">${kids ? `<button class="caret" style="border:0;background:none;padding:0" aria-expanded="${S.open.has(n.key)}" aria-label="Show ads" data-open="${esc(n.key)}">${S.open.has(n.key) ? '▾' : '▸'}</button>` : '<span class="caret"></span>'}${ad ? `<a class="adlink" tabindex="0" data-ad="${esc(ad)}">${esc(n.name)}</a>` : esc(n.name)}${kids > 1 ? ` <span class="sub">${kids} versions</span>` : ''}</td>${cells(n)}</tr>`; };
+  let h = `<thead><tr><th data-k="name">Name${arrow('name')}</th>${Object.entries(COLS).map(([c, x]) => `<th data-k="${c}" title="${esc(x[1])}">${x[0]}${arrow(c)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const n of main) {
+    const kids = S.level === 'ad' ? [] : Object.values(n.ads);
+    h += row(n, 'lvl0', kids.length);
+    if (S.open.has(n.key)) h += kids.sort(cmp).map((c) => row(c, 'lvl1', 0)).join('');
+  }
+  h += rest.map((n) => row({ ...n, ads: {} }, 'rest', 0)).join('') + row({ ...S.F.total, name: 'Total', ads: {} }, 'tot', 0) + '</tbody>';
+  $('#adsTable').innerHTML = main.length || rest.length ? h : '<tbody><tr><td class="empty">No ads in this range.</td></tr></tbody>';
+  $$('#adsTable th').forEach((th) => (th.onclick = () => { const c = th.dataset.k; S.sort = { k: c, d: S.sort.k === c ? -S.sort.d : c === 'name' || c.startsWith('cp') ? 1 : -1 }; renderAds(); }));
+  $$('#adsTable [data-open]').forEach((b) => (b.onclick = () => { const x = b.dataset.open; S.open.has(x) ? S.open.delete(x) : S.open.add(x); renderAds(); }));
+}
+
+// ---- Leads ----
+const Q = { exact: ['good', 'Exact', 'Tracked click'], high: ['muted', 'Estimated · high', 'Estimated from the hour of purchase, 85% or more'], medium: ['muted', 'Estimated · medium', 'Estimated from the hour of purchase, 50 to 85%'], unclear: ['warn', 'Ad unclear', 'No single ad could be picked'], none: ['bad', 'Not in ₹51 list', 'No ₹51 order found for this person'] };
+const qPill = (q) => `<span class="pill ${Q[q][0]}" title="${Q[q][2]}">${Q[q][1]}</span>`;
+const adOf = (l) => (l.ad ? S.D.ads[l.ad]?.n || l.ad : ''), gOf = (l) => (l.ad ? S.D.ads[l.ad]?.g || l.ad : '');
+const upText = (l) => (l.up === 'closed' ? '<span class="pill good">Closed</span>' : l.up === 'paid' ? '<span class="pill warn">Paid, not marked Closed</span>' : l.status ? `<span class="pill muted">${esc(l.status)}</span>` : '–');
+function leadRows() {
+  const s = $('#lq').value.trim().toLowerCase(), st = $('#lstage').value, g = $('#lad').value;
+  const T = { b9: (l) => l.kind === 'buyer', up: (l) => l.up === 'closed', open: (l) => l.up === 'paid', pend: (l) => l.pending_text, hot: (l) => /hot/i.test(l.status || '') && l.up !== 'closed', only: (l) => l.kind === 'entry' };
+  return S.F.leads.filter((l) => (!st || T[st](l)) && (!g || (g[0] === '~' ? l.q === g.slice(1) : gOf(l) === g)) && (!s || [l.n, l.p, l.e].some((x) => (x || '').toLowerCase().includes(s))));
+}
+function renderLeads() {
+  const cur = $('#lad').value, gs = [...new Set(S.F.leads.map(gOf).filter(Boolean))].sort();
+  $('#lad').innerHTML = '<option value="">All ads</option>' + gs.map((g) => `<option ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join('') + `<option value="~unclear" ${cur === '~unclear' ? 'selected' : ''}>Ad unclear</option><option value="~none" ${cur === '~none' ? 'selected' : ''}>Not in ₹51 list</option>`;
+  drawLeads();
+}
+function drawLeads() {
+  const R = leadRows();
+  $('#lcount').textContent = n0(R.length) + (R.length === 1 ? ' lead' : ' leads');
+  $('#leadsTable').innerHTML = R.length ? `<thead><tr>${['Lead', '₹51 signup', 'Came from ad', '999 batch', '1:1 status', 'Paid', 'Pending'].map((h, i) => `<th style="cursor:default" class="${i < 5 ? 'l' : ''}">${h}</th>`).join('')}</tr></thead><tbody>` +
+    R.slice(0, S.show).map((l, i) => `<tr class="clickable" tabindex="0" data-i="${i}"><td class="wrapc"><b>${esc(l.n || '—')}</b><div class="sub">${esc(l.p || '')} ${esc(l.e || '')}</div></td>
+      <td class="l">${l.et ? ist(l.et) : '–'}</td><td class="l wrapc">${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(gOf(l))}</a><br>` : ''}${qPill(l.q)}</td>
+      <td class="l">${l.kind === 'buyer' ? dmy(l.day) : '–'}</td><td class="l">${upText(l)}${l.service ? `<div class="sub">${esc(l.service)}</div>` : ''}</td>
+      <td>${l.got ? inr(l.got) : l.up === 'closed' ? '<span class="sub">not filled</span>' : '–'}</td><td>${l.pend ? inr(l.pend) : l.pending_text ? esc(l.pending_text) : '–'}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty">No leads match these filters.</td></tr></tbody>';
+  $('#more').classList.toggle('hide', R.length <= S.show);
+  $$('#leadsTable tr[data-i]').forEach((tr) => { tr.onclick = () => openLead(R[tr.dataset.i]); tr.onkeydown = (e) => { if (e.key === 'Enter' && e.target === tr) openLead(R[tr.dataset.i]); }; });
+}
+let lt; $('#lq').oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.show = 200; drawLeads(); }, 200); };
+$('#lstage').onchange = $('#lad').onchange = () => { S.show = 200; drawLeads(); };
+$('#more').onclick = () => { S.show += 500; drawLeads(); };
+function openDrawer(h) { $('#drawer').innerHTML = `<button class="btn" style="float:right" id="closeD">Close</button>${h}`; $('#drawer').classList.add('open'); $('#dbg').classList.add('open'); $('#closeD').onclick = closeJourney; }
+const kv = (a) => `<div class="kv">${a.filter((x) => x[1]).map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('')}</div>`;
+const sheetKv = (c) => kv([['Batch', dmy(c.d || (c.batch_date || '').slice(0, 10))], ['Industry', esc(c.industry)], ['Meeting', esc([c.meeting || c.meeting_date, c.attended].filter(Boolean).join(' · '))], ['Status', esc(c.status)], ['Program', esc(c.service)], ['Paid', esc(c.paid_text)], ['Pending', esc(c.pending_text)], ['Comment', esc(c.comment)], ['Follow-up 1', esc(c.followup1)], ['Follow-up 2', esc(c.followup2)]]);
+function openLead(l) {
+  openDrawer(`<h2>${esc(l.n || l.p || 'Lead')}</h2>${kv([['Phone', esc(l.p)], ['Email', esc(l.e)], ['₹51 signup', l.et ? ist(l.et) : ''], ['Ad', `${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(adOf(l))}</a> ` : ''}${qPill(l.q)}`], ['Possible ads', l.q !== 'exact' ? esc(l.alt) : '']])}
+    ${l.kind === 'buyer' && !l.fromPay ? `<h3 style="margin:18px 0 0;font-size:15px">Consultation sheet</h3>${sheetKv(l)}` : ''}
+    ${l.eid && !window.PREVIEW ? '<button class="btn" id="jbtn">See page visits and payments</button>' : ''}`);
+  if ($('#jbtn')) $('#jbtn').onclick = () => openJourney(l.eid);
+}
+
+// ---- CSV downloads ----
+const cell = (v) => { v = String(v ?? ''); if (/^[=+@\t\r]|^-[^\d]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+function saveCsv(name, head, rows) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = `${name}_${S.from}_${S.to}.csv`; a.click();
+}
+$('#leadsCsv').onclick = () => saveCsv('leads', ['Name', 'Phone', 'Email', '51 signup', 'Ad', 'Ad group', 'Ad match', 'Possible ads', '999 batch', '1:1 status', 'Program', 'Paid', 'Pending', 'Comment'],
+  leadRows().map((l) => [l.n, l.p, l.e, l.et ? ist(l.et) : '', adOf(l), gOf(l), Q[l.q][1], l.q === 'exact' ? '' : l.alt, l.kind === 'buyer' ? l.day : '', l.up === 'closed' ? 'Closed' : l.up === 'paid' ? 'Paid, not marked Closed' : l.status, l.service, l.got || '', l.pending_text, l.comment]));
+$('#adsCsv').onclick = () => { const { main, rest } = adRows(), f = (a, b) => (b ? Math.round(a / b) : '');
+  saveCsv('ads_' + S.level, ['Name', 'Spend', '51 signups', 'Cost per signup', '999 buyers', 'Cost per 999 buyer', '1:1 closed', '1:1 collected', 'Meta purchases'],
+    [...main, ...rest].map((n) => [n.name, Math.round(n.spend), n.su, f(n.spend, n.su), n.b9, f(n.spendC, n.b9), n.up, n.got, n.mp])); };
+
+// ---- Payments ----
+const TL = (k) => S.D.config.labels[k] || '';
+let pseq = 0;
+async function loadPayments() {
+  if (window.PREVIEW) { $('#buyersTable').innerHTML = '<tbody><tr><td class="empty">Payments and page visits show here once the dashboard is live.</td></tr></tbody>'; return; }
+  const my = ++pseq, r = await api(`/api/buyers?from=${S.from}&to=${S.to}&tier=${$('#ptier').value}&search=${encodeURIComponent($('#search').value)}`);
+  if (my === pseq) { S.buyers = r; renderBuyers(); }
+}
+function renderBuyers() {
+  const rows = S.buyers.rows, N = S.buyers.names;
+  $('#buyerCount').textContent = n0(rows.length) + ' payments' + (rows.length >= 2000 ? ' (latest 2,000)' : '');
+  $('#buyersTable').innerHTML = rows.length ? `<thead><tr>${['Date', 'Buyer', 'Product', 'Amount', 'Came from ad', 'Page views'].map((h, i) => `<th style="cursor:default" class="${i < 5 && i !== 3 ? 'l' : ''}">${h}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map((r, i) => { const ex = r.lt_ts, id = ex ? r.lt_ad_id : S.est && /high|medium/.test(r.est_conf || '') ? r.est_ad_id : null;
+      return `<tr class="clickable" tabindex="0" data-i="${i}"><td>${ist(r.created_at)}</td><td class="l wrapc"><b>${esc(r.name || '—')}</b><div class="sub">${esc(r.phone || '')} ${esc(r.email || '')}</div></td>
+      <td class="l">${esc(TL(r.tier) || r.product || 'Other')}</td><td>${inr(r.amount)}${r.status !== 'captured' ? ` <span class="pill bad">${esc(r.status)}</span>` : ''}</td>
+      <td class="l wrapc">${id ? `<a class="adlink" data-ad="${esc(id)}">${esc(N[id] || id)}</a><br>` : ''}${id || ex ? qPill(ex ? 'exact' : r.est_conf) : r.match_method && r.match_method !== 'none' ? '<span class="pill muted">No ad click</span>' : '<span class="pill warn">Not tracked</span>'}</td><td>${r.touch_count || '–'}</td></tr>`; }).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty">No payments in this range.</td></tr></tbody>';
+  $$('#buyersTable tr[data-i]').forEach((tr) => (tr.onclick = () => openJourney(rows[tr.dataset.i].id)));
+}
+let st; $('#search').oninput = () => { clearTimeout(st); st = setTimeout(loadPayments, 300); };
+$('#ptier').onchange = loadPayments;
+
+async function openJourney(id) {
+  openDrawer('<p class="sub">Loading…</p>');
+  const j = await api('/api/buyers?id=' + encodeURIComponent(id));
+  const p = j.payment, N = j.names;
+  // merge touches and purchases into one timeline; collapse repeated views of the same page
+  const items = [];
+  let prev = null;
+  for (const t of j.touches) {
+    const same = prev && prev.type === t.type && prev.path === t.path && !t.is_paid && (new Date(t.ts) - new Date(prev.ts)) < 30 * 60e3;
+    if (same) { prev.n++; continue; }
+    prev = { ...t, n: 1, kind: 'touch' }; items.push(prev);
+  }
+  j.purchases.forEach((b) => items.push({ kind: 'buy', ts: b.created_at, ...b }));
+  items.sort((a, b) => new Date(a.ts) - new Date(b.ts));
+  const tl = items.map((it) => {
+    if (it.kind === 'buy') return `<li class="buy"><div class="t">${ist(it.ts)}</div><div class="w">Paid ${inr(it.amount)} · ${esc(it.source)} ${it.id === p.id ? '(this payment)' : ''}</div><div class="sub">${esc(it.product || '')} ${it.status !== 'captured' ? '· ' + esc(it.status) : ''}</div></li>`;
+    if (it.type === 'event') return `<li class="ev"><div class="t">${ist(it.ts)}</div><div class="w">${esc(it.meta?.label || it.meta?.event || 'Event')}</div></li>`;
+    const ad = it.is_paid ? `<div>Clicked ad: <b>${it.ad_id ? `<a class="adlink" data-ad="${esc(it.ad_id)}">${esc(N[it.ad_id] || it.utm_content || it.ad_id)}</a>` : esc(it.utm_content || '?')}</b></div><div class="sub">${esc(N[it.campaign_id] || it.utm_campaign || '')} › ${esc(N[it.adset_id] || it.utm_term || '')}</div>` : '';
+    const what = it.type === 'identify' ? 'Entered contact details' : it.type === 'checkout' ? 'Submitted form / checkout' : 'Viewed page';
+    let host = ''; try { host = new URL(it.url).hostname.replace(/^www\./, ''); } catch (e) {}
+    return `<li class="${it.is_paid ? 'ad' : ''}"><div class="t">${ist(it.ts)}${it.n > 1 ? ` · ${it.n} views` : ''}</div><div class="w">${what}</div>
+      <div class="sub">${esc(host + (it.path || ''))}</div>${ad}</li>`;
+  }).join('');
+  $('#drawer').innerHTML = `<button class="btn" style="float:right" id="closeD">Close</button>
+    <h2>${esc(p.name || p.email || p.phone || 'Buyer')}</h2><div class="sub">${esc(p.id)}</div>
+    <div class="kv"><div>Phone</div><div>${esc(p.phone || '–')}</div><div>Email</div><div>${esc(p.email || '–')}</div>
+      <div>Paid</div><div>${inr(p.amount)} on ${ist(p.created_at)} via ${esc(p.source)}${p.method ? ' / ' + esc(p.method) : ''}</div>
+      <div>Matched by</div><div>${esc(p.match_method || 'not yet')} · ${j.visitors.length} device(s)</div>
+      <div>First ad</div><div>${p.ft_ts ? esc(N[p.ft_ad_id] || p.ft_utm_content || '?') + ' <span class="sub">' + ist(p.ft_ts) + '</span>' : '–'}</div>
+      <div>Last ad</div><div>${p.lt_ts ? esc(N[p.lt_ad_id] || p.lt_utm_content || '?') + ' <span class="sub">' + ist(p.lt_ts) + '</span>' : '–'}</div>
+      ${!p.lt_ts && p.est_ad_id && S.est ? `<div>Estimated ad</div><div>${esc(N[p.est_ad_id] || p.est_ad_id)} ${qPill(p.est_conf)}</div>` : ''}
+      <div>All purchases</div><div>${j.purchases.filter((x) => x.status === 'captured').map((x) => inr(x.amount)).join(' → ')}</div></div>
+    ${(j.consults || []).map((c) => `<h3 style="margin:18px 0 0;font-size:15px">Consultation sheet</h3>${sheetKv(c)}`).join('')}
+    <h3 style="margin:18px 0 0;font-size:15px">Customer journey</h3>
+    ${items.length ? `<ul class="tl">${tl}</ul>` : '<p class="sub">No page visits recorded for this buyer yet. Once the tracking script is live, their visits show up here.</p>'}`;
+  $('#closeD').onclick = closeJourney;
+}
+function closeJourney() { $('#drawer').classList.remove('open'); $('#dbg').classList.remove('open'); }
+$('#dbg').onclick = closeJourney;
+
+
+
+// ---- Ad creative popup ----
+const M = { data: null, i: 0 };
+document.addEventListener('click', (e) => { const a = e.target.closest('.adlink'); if (!a) return; e.preventDefault(); e.stopPropagation(); openAd(a.dataset.ad); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList?.contains('adlink')) { e.stopPropagation(); openAd(e.target.dataset.ad); } if (e.key === 'Escape') { closeAd(); closeJourney(); } });
+$('#mbg').onclick = (e) => { if (e.target.id === 'mbg') closeAd(); };
+function closeAd() { $('#mbg').classList.remove('open'); $('#modal').innerHTML = ''; }
+async function openAd(id) {
+  $('#modal').innerHTML = '<div class="minfo"><p class="sub">Loading ad…</p></div>'; $('#mbg').classList.add('open');
+  try { M.data = await api('/api/creative?ad_id=' + encodeURIComponent(id)); M.i = 0; renderAd(); } catch (e) { $('#modal').innerHTML = `<div class="minfo"><p class="sub">${esc(e.message)}</p></div>`; }
+}
+function renderAd() {
+  const d = M.data, c = d.creative, media = c?.media || [], m = media[M.i], A = S.D.ads[d.ad_id] || {};
+  const post = c?.post_id ? `https://www.facebook.com/${c.post_id.replace('_', '/posts/')}` : '';
+  let view = `<p style="color:#aaa;padding:40px;text-align:center">${d.canRefresh ? 'Meta did not return a photo or video for this ad.' : 'The photo or video shows here once the Meta token is added in Vercel.'}</p>`;
+  if (m && m.type === 'video' && m.source) view = `<video src="${esc(m.source)}" poster="${esc(m.thumb || '')}" controls autoplay playsinline></video>`;
+  else if (m && m.type === 'video' && c.page_id) view = `<iframe title="Ad video" src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(`https://www.facebook.com/${c.page_id}/videos/${m.video_id}/`)}&show_text=false" style="width:100%;height:70vh;max-height:640px;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  else if (m && m.type === 'image') view = `<img src="${esc(m.url)}" alt="Ad creative">`;
+  const strip = media.length > 1 ? `<div class="mstrip">${media.map((x, i) => `<button class="${i === M.i ? 'on' : ''}" data-mi="${i}"><img src="${esc(x.thumb || x.url || '')}" alt="Media ${i + 1}">${x.type === 'video' ? '<span class="vt">▶</span>' : ''}</button>`).join('')}</div>` : '';
+  const canDl = !window.PREVIEW && m && (m.type === 'image' ? !!m.url : !!m.source);
+  const n = S.F.rows('ad').find((r) => r.key === 'a:' + d.ad_id) || { spend: 0, su: 0, b9: 0, up: 0 };
+  $('#modal').innerHTML = `<div class="mview">${view}${strip}</div><div class="minfo">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2>${esc(A.n || d.ad_id)}</h2><button class="btn" id="mclose">Close</button></div>
+      <div class="sub">${esc(A.cn || '')}${A.sn ? ' › ' + esc(A.sn) : ''}</div>
+      <div class="mstats"><div><span class="sub">Spend</span><b>${inr(n.spend)}</b></div><div><span class="sub">₹51 signups</span><b>${n0(n.su)}</b></div><div><span class="sub">999 / 1:1</span><b>${n0(n.b9)} / ${n0(n.up)}</b></div></div>
+      <div class="sub">This one version of the ad, ${dmy(S.from)} to ${dmy(S.to)}${S.est ? ', estimates included' : ''}.</div>
+      ${c?.title ? `<div><b>${esc(c.title)}</b></div>` : ''}${c?.body ? `<div class="mcopy">${esc(c.body)}</div>` : ''}
+      <div class="mactions">${canDl ? `<button class="btn primary" id="mdl">Download ${m.type}</button>` : ''}${post ? `<a class="btn" target="_blank" rel="noopener" href="${esc(post)}">Open Facebook post</a>` : ''}
+        <a class="btn" target="_blank" rel="noopener" href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=633132499457726&selected_ad_ids=${esc(d.ad_id)}">Open in Ads Manager</a></div>
+      <p class="sub" id="mmsg"></p></div>`;
+  $('#mclose').onclick = closeAd;
+  $$('#modal [data-mi]').forEach((b) => (b.onclick = () => { M.i = +b.dataset.mi; renderAd(); }));
+  if (canDl) $('#mdl').onclick = downloadMedia;
+}
+async function downloadMedia() {
+  const b = $('#mdl'); b.disabled = true; $('#mmsg').textContent = 'Preparing download…';
+  try {
+    const r = await fetch(`/api/creative?ad_id=${encodeURIComponent(M.data.ad_id)}&dl=${M.i}`, { headers: { 'x-pass': S.pass } });
+    if (!r.ok) { $('#mmsg').textContent = (await r.json().catch(() => ({}))).error || 'Download failed'; return; }
+    const name = (r.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'ad';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click();
+    $('#mmsg').textContent = '';
+  } finally { b.disabled = false; }
+}
+
+
+// ---- Import ----
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  // Zoom exports have a few summary lines above the real header: pick the first row with an email-like column
+  let h = rows.findIndex((r) => r.some((c) => /e-?mail|paid members/i.test(c)));
+  if (h < 0) h = 0;
+  const head = rows[h].map((c) => c.trim().toLowerCase().replace(/[^a-z0-9@]+/g, '_').replace(/^_+|_+$/g, ''));
+  return rows.slice(h + 1).filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(head.map((k, i) => [k, r[i]])));
+}
+
+async function send(kind, rows, extra, say) {
+  const T = { saved: 0, skipped: 0, linked: 0, bad: [] }; let carry = '';
+  for (let i = 0; i < rows.length; i += 200) {
+    say(`${Math.min(i + 200, rows.length)} of ${rows.length}…`);
+    const r = await api('/api/import', { method: 'POST', body: JSON.stringify({ kind, rows: rows.slice(i, i + 200), carry, ...extra }) });
+    if (r.error) throw new Error(r.error);
+    T.saved += r.saved; T.skipped += r.skipped; T.linked += r.linked || 0; carry = r.carry || ''; T.bad.push(...(r.badDates || []));
+  }
+  return T;
+}
+function wire(btn, file, msg, run) {
+  $(btn).onclick = async () => {
+    const f = $(file).files[0], say = (t) => ($(msg).textContent = t);
+    if (!f) return say('Choose a file first.');
+    if (window.PREVIEW) return say('Import works once the dashboard is live.');
+    $(btn).disabled = true;
+    try { say(await run(await f.text(), say)); await loadAll(); } catch (e) { say('Import stopped: ' + e.message + ' You can upload the same file again safely.'); } finally { $(btn).disabled = false; }
+  };
+}
+wire('#bSheet', '#fSheet', '#mSheet', async (t, say) => {
+  const rows = parseCSV(t);
+  if (!rows.length || !('paid_members' in rows[0])) throw new Error('No "Paid members" column found. Download the Master Sheet tab as CSV.');
+  const r = await send('consults', rows, {}, say);
+  return `${r.saved} people saved, ${r.linked} linked to their ₹51 signup.${r.bad.length ? ` These dates could not be read, so their rows were skipped: ${r.bad.join(', ')}.` : ''}`;
+});
+wire('#bPay', '#fPay', '#mPay', async (t, say) => {
+  const r = await send('payments', parseCSV(t), { source: 'tagmango', tier: $('#pTier').value }, say);
+  return `${r.saved} orders saved, ${r.skipped} skipped (failed, or no amount or contact).`;
+});
+wire('#bSeed', '#fSeed', '#mSeed', async (t, say) => {
+  const J = JSON.parse(t); if (J.type !== 'yash-history') throw new Error('This is not the history file.');
+  for (const s of J.steps) await send(s.kind, s.rows, s.extra || {}, (x) => say(`${s.label}: ${x}`));
+  return 'History loaded.';
+});
+
+// ---- Setup ----
+function renderSetup() {
+  $('#ptier').innerHTML = [['', 'All products'], ...['frontend', 'backend', 'program'].map((k) => [k, TL(k)])].map(([k, l]) => `<option value="${k}" ${k === $('#ptier').value ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const o = window.PREVIEW ? 'https://<your-dashboard>' : location.origin, l = S.D.lastSync, f = S.D.fresh || {};
+  $('#snip').textContent = `<script src="${o}/t.js" async><\/script>`;
+  $('#tmUrl').textContent = `${o}/api/webhook/tagmango?key=<TAGMANGO_WEBHOOK_KEY>`; $('#tmUrl2').textContent = `${o}/api/webhook/tagmango?key=<TAGMANGO_WEBHOOK_KEY>&tier=program`;
+  const meta = l?.meta, bad = meta && (meta.error || Object.values(meta).map((x) => x?.error).find(Boolean));
+  const line = (n, cls, t) => `<div class="status"><span class="pill ${cls}">${n}</span><span class="sub">${esc(t)}</span></div>`;
+  $('#setupStatus').innerHTML = '<h3>Connections</h3>' +
+    line('Meta Ads', !meta || meta.skipped ? 'warn' : bad ? 'bad' : 'good', (!meta || meta.skipped ? 'Not connected. ' : bad ? 'Meta says: ' + bad + '. ' : 'Connected. ') + (f.spend_to ? `Spend filled in up to ${dmy(f.spend_to)}.` : '')) +
+    line('Landing page tracking', f.touches ? 'good' : 'warn', f.touches ? `Last visit ${ist(f.touch_at)}.` : 'No visits recorded yet.') +
+    line('₹51 orders', f.entry_to ? 'good' : 'warn', f.entry_to ? `Latest order ${ist(f.entry_to)}.` : 'None yet.') +
+    line('Consultation sheet', f.consult_to ? 'good' : 'warn', f.consult_to ? `Latest batch ${dmy(f.consult_to)}.` : 'Not imported yet.');
+}
+
+// ---- controls ----
+const pick = (sel, b) => $$(sel + ' button').forEach((x) => x.classList.toggle('on', x === b));
+const reload = () => loadAll().catch((e) => { if (e.message !== 'unauthorized') $('#notes').innerHTML = `<div class="note">Could not load: ${esc(e.message)}</div>`; });
+function setRange(from, to) { S.from = from; S.to = to; $('#from').value = from; $('#to').value = to; reload(); }
+$$('#presets button').forEach((b) => (b.onclick = () => { pick('#presets', b); const d = b.dataset.d, t = dayStr(0); setRange(d === 'month' ? t.slice(0, 8) + '01' : d === 'year' ? t.slice(0, 5) + '01-01' : dayStr(d - 1), t); }));
+$('#from').onchange = $('#to').onchange = () => { const a = $('#from').value, b = $('#to').value; if (!a || !b || a > b) return; pick('#presets', null); setRange(a, b); };
+$$('#est button').forEach((b) => (b.onclick = () => { pick('#est', b); S.est = b.dataset.e === '1'; render(); if (S.buyers) renderBuyers(); }));
+$$('#level button').forEach((b) => (b.onclick = () => { pick('#level', b); S.level = b.dataset.l; S.open.clear(); renderAds(); }));
+$$('#tabs button').forEach((b) => (b.onclick = () => { pick('#tabs', b); ['over', 'ads', 'leads', 'pay', 'import', 'setup'].forEach((t) => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t)); if (b.dataset.t === 'pay' && !S.buyers) loadPayments(); }));
+$('#syncBtn').onclick = async () => { const b = $('#syncBtn'); b.disabled = true; b.textContent = 'Syncing…'; try { if (!window.PREVIEW) await api('/api/sync?days=7', { method: 'POST' }); await loadAll(); } catch (e) {} finally { b.disabled = false; b.textContent = 'Sync now'; } };
+$('#from').value = S.from; $('#to').value = S.to;
+if (S.pass || window.PREVIEW) enter();
+</script>
+</body>
+</html>

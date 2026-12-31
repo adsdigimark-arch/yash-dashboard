@@ -1,0 +1,14 @@
+{
+  "regions": ["bom1"],
+  "functions": {
+    "api/sync.js": { "maxDuration": 300 },
+    "api/import.js": { "maxDuration": 300 }
+  },
+  "crons": [{ "path": "/api/sync?days=3", "schedule": "30 0 * * *" }],
+  "headers": [
+    { "source": "/t.js", "headers": [
+      { "key": "cache-control", "value": "public, max-age=3600" },
+      { "key": "access-control-allow-origin", "value": "*" }
+    ]}
+  ]
+}

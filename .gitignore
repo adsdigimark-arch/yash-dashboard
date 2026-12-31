@@ -1,0 +1,10 @@
+node_modules
+.env.local
+.vercel
+.env*
+.env
+
+*.csv
+*history*.json
+*preview*.html
+!.env.example
