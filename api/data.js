@@ -38,7 +38,9 @@ export async function GET(req) {
     kvGet('last_sync'),
     q(`select (select max(batch_date)::text from consults) consult_to, (select max(updated_at) from consults) consult_at,
               (select max(created_at) from payments where tier='frontend') entry_to, (select max(date)::text from ad_spend) spend_to,
-              (select count(*)::int from touches) touches, (select max(ts) from touches) touch_at`),
+              (select count(*)::int from touches) touches, (select max(ts) from touches) touch_at,
+              (select jsonb_build_object('at', v->'at', 'failed', v->'failed', 'status', v->'body'->'status', 'keys', (select jsonb_agg(k) from jsonb_object_keys(v->'body') k),
+                 'amount', v->'parsed'->'amount', 'saved', exists(select 1 from payments where id = v->'parsed'->>'id')) from kv where k='last_tagmango') hook`),
   ]);
   // campaigns that are not part of this funnel (hiring, other launches) are left out of the cost figures
   const skip = (process.env.EXCLUDE_CAMPAIGNS || 'hiring,cashback').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);

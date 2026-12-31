@@ -582,6 +582,7 @@ function renderSetup() {
     line('Meta Ads', !meta || meta.skipped ? 'warn' : bad ? 'bad' : 'good', (!meta || meta.skipped ? 'Not connected. ' : bad ? 'Meta says: ' + bad + '. ' : 'Connected. ') + (f.spend_to ? `Spend filled in up to ${dmy(f.spend_to)}.` : '')) +
     line('Landing page tracking', f.touches ? 'good' : 'warn', f.touches ? `Last visit ${ist(f.touch_at)}.` : 'No visits recorded yet.') +
     line('₹51 orders', f.entry_to ? 'good' : 'warn', f.entry_to ? `Latest order ${ist(f.entry_to)}.` : 'None yet.') +
+    line('TagMango webhook', f.hook?.saved ? 'good' : 'warn', !f.hook ? 'No message from TagMango yet.' : `Last message ${ist(f.hook.at)}, ${f.hook.saved ? 'order saved' : 'not saved (failed payment or missing details)'}.`) +
     line('Consultation sheet', f.consult_to ? 'good' : 'warn', f.consult_to ? `Latest batch ${dmy(f.consult_to)}.` : 'Not imported yet.');
 }
 
