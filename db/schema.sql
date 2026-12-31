@@ -1,4 +1,4 @@
--- Ad Sales Tracker schema (Supabase Postgres). All access is server-side via the pooler;
+-- Ad Sales Tracker schema for any Postgres (Netlify uses its own copy in netlify/database/migrations).
 -- RLS is enabled with no policies so the public anon key can read nothing.
 
 create table if not exists visitors (

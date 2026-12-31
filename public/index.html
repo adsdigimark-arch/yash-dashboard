@@ -484,7 +484,7 @@ async function openAd(id) {
 function renderAd() {
   const d = M.data, c = d.creative, media = c?.media || [], m = media[M.i], A = S.D.ads[d.ad_id] || {};
   const post = c?.post_id ? `https://www.facebook.com/${c.post_id.replace('_', '/posts/')}` : '';
-  let view = `<p style="color:#aaa;padding:40px;text-align:center">${d.canRefresh ? 'Meta did not return a photo or video for this ad.' : 'The photo or video shows here once the Meta token is added in Vercel.'}</p>`;
+  let view = `<p style="color:#aaa;padding:40px;text-align:center">${d.canRefresh ? 'Meta did not return a photo or video for this ad.' : 'The photo or video shows here once the Meta token is added in Netlify.'}</p>`;
   if (m && m.type === 'video' && m.source) view = `<video src="${esc(m.source)}" poster="${esc(m.thumb || '')}" controls autoplay playsinline></video>`;
   else if (m && m.type === 'video' && c.page_id) view = `<iframe title="Ad video" src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(`https://www.facebook.com/${c.page_id}/videos/${m.video_id}/`)}&show_text=false" style="width:100%;height:70vh;max-height:640px;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   else if (m && m.type === 'image') view = `<img src="${esc(m.url)}" alt="Ad creative">`;

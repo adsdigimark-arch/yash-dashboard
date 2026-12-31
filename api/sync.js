@@ -1,5 +1,5 @@
 // Pulls Razorpay payments + Meta ad insights, then re-runs attribution.
-// Called daily by Vercel cron, and by the dashboard's "Sync now" / auto-sync.
+// Called daily by netlify/functions/daily-sync.mjs, and by the dashboard's "Sync now" / auto-sync.
 import { json, q, authed, deny, istToday, kvSet, kvGet, resolveAd, isPaid, TIERS } from './_lib.js';
 import { fromRazorpay } from './_sources.js';
 import { upsertPayment, attributePending, attributePayment } from './_attribute.js';
@@ -65,7 +65,7 @@ function purchases(list) {
 
 export async function syncMeta(days) {
   const token = process.env.META_ACCESS_TOKEN;
-  const accounts = (process.env.META_AD_ACCOUNTS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const accounts = (process.env.META_AD_ACCOUNTS || 'act_633132499457726').split(',').map((s) => s.trim()).filter(Boolean);
   if (!token || !accounts.length) return { skipped: 'META_ACCESS_TOKEN / META_AD_ACCOUNTS not set' };
   const since = istToday(-(days - 1)), until = istToday();
   const out = {};

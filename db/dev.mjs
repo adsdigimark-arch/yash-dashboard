@@ -1,4 +1,4 @@
-// Local test server: node db/dev.mjs [port]   (reads .env.local; Vercel does not use this file)
+// Local test server: node db/dev.mjs [port]   (reads .env.local; Netlify does not use this file)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { Readable } from 'node:stream';
 const root = path.resolve(import.meta.dirname, '..');
 if (fs.existsSync(root + '/.env.local')) process.loadEnvFile(root + '/.env.local');

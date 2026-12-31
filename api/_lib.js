@@ -3,9 +3,11 @@ import crypto from 'node:crypto';
 
 let pool;
 export function db() {
+  // Netlify sets NETLIFY_DB_URL itself; DATABASE_URL is for local tests or another Postgres.
+  const url = process.env.DATABASE_URL || process.env.NETLIFY_DB_URL || '';
   pool ??= new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '') ? false : { rejectUnauthorized: false },
+    connectionString: url.replace(/sslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full'),
+    ssl: !/@(localhost|127\.0\.0\.1)[:/]/.test(url),
     max: 3,
   });
   return pool;
@@ -19,7 +21,7 @@ export const json = (data, status = 200, headers = {}) =>
   });
 
 // Dashboard auth: x-pass header, compared as sha256 with DASH_PASS_HASH.
-// Vercel cron calls carry "Authorization: Bearer $CRON_SECRET".
+// The daily sync carries "Authorization: Bearer $CRON_SECRET".
 export function authed(req) {
   const cron = process.env.CRON_SECRET;
   if (cron && req.headers.get('authorization') === `Bearer ${cron}`) return true;
