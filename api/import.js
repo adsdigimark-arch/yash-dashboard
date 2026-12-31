@@ -2,12 +2,13 @@
 // kind=payments: TagMango / other gateway exports.  kind=leads: Zoom registrations,
 // lead lists etc. — they become 'event' touches so they show in each buyer's journey.
 import crypto from 'node:crypto';
-import { json, q, authed, deny, normEmail, normPhone, idKeys, isPaid } from './_lib.js';
+import { json, q, kvSet, authed, deny, normEmail, normPhone, idKeys, isPaid } from './_lib.js';
 import { fromGeneric } from './_sources.js';
 import { upsertPayment, attributeByKeys } from './_attribute.js';
 import { ingestWooOrder } from './_woo.js';
 import { parseCreative, saveCreative } from './_creative.js';
 import { saveConsults } from './_consults.js';
+import { saveInsight } from './sync.js';
 
 const num = (v) => (v == null || v === '' ? null : +String(v).replace(/[^\d.]/g, '') || 0);
 
@@ -17,10 +18,25 @@ const pickCol = (row, re) => {
 };
 
 export async function POST(req) {
-  if (!authed(req)) return deny();
-  const { kind, source, label, rows, tier: tierIn, carry } = await req.json();
+  // ADS_INGEST_KEY belongs to the daily ads update and can only write Meta spend, nothing else
+  const ok = authed(req), adsKey = process.env.ADS_INGEST_KEY;
+  const adsOnly = !ok && !!adsKey && req.headers.get('x-ads-key') === adsKey;
+  if (!ok && !adsOnly) return deny();
+  const { kind, source, label, rows, tier: tierIn, carry, account } = await req.json();
+  if (adsOnly && kind !== 'meta_insights') return deny();
   if (!Array.isArray(rows) || rows.length > 20000) return json({ error: 'rows missing or too many' }, 400);
   let saved = 0, skipped = 0;
+
+  if (kind === 'meta_insights') {
+    // rows exactly as Meta's insights API returns them (level=ad, one row per day)
+    if (!/^act_\d+$/.test(account || '')) return json({ error: 'account must look like act_123' }, 400);
+    for (const r of rows) {
+      if (!r.ad_id || !/^\d{4}-\d{2}-\d{2}$/.test(r.date_start || '') || r.date_stop !== r.date_start) { skipped++; continue; }
+      await saveInsight(account, r); saved++;
+    }
+    if (saved) await kvSet('last_ads_pull', { at: new Date().toISOString(), rows: saved });
+    return json({ saved, skipped });
+  }
 
   if (kind === 'payments') {
     // tier=program: every row is a 1:1 payment (full or instalment); label overrides the product name

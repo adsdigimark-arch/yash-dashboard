@@ -40,7 +40,8 @@ export async function GET(req) {
               (select max(created_at) from payments where tier='frontend') entry_to, (select max(date)::text from ad_spend) spend_to,
               (select count(*)::int from touches) touches, (select max(ts) from touches) touch_at,
               (select jsonb_build_object('at', v->'at', 'failed', v->'failed', 'status', v->'body'->'status', 'keys', (select jsonb_agg(k) from jsonb_object_keys(v->'body') k),
-                 'amount', v->'parsed'->'amount', 'saved', exists(select 1 from payments where id = v->'parsed'->>'id')) from kv where k='last_tagmango') hook`),
+                 'amount', v->'parsed'->'amount', 'saved', exists(select 1 from payments where id = v->'parsed'->>'id')) from kv where k='last_tagmango') hook,
+              (select v->>'at' from kv where k='last_ads_pull') ads_at`),
   ]);
   // campaigns that are not part of this funnel (hiring, other launches) are left out of the cost figures
   const skip = (process.env.EXCLUDE_CAMPAIGNS || 'hiring,cashback').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);

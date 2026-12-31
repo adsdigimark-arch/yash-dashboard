@@ -63,6 +63,22 @@ function purchases(list) {
   return m.omni_purchase ?? m.purchase ?? m['offsite_conversion.fb_pixel_purchase'] ?? 0;
 }
 
+// One row of Meta's insights (one ad, one day). Also used by the daily ads update that posts to /api/import.
+export async function saveInsight(acct, d) {
+  await q(
+    `insert into ad_spend (date, account_id, campaign_id, campaign_name, adset_id, adset_name, ad_id, ad_name,
+       spend, impressions, clicks, meta_purchases, meta_value, outbound_clicks, lpv)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+     on conflict (date, ad_id) do update set campaign_name=excluded.campaign_name, adset_name=excluded.adset_name,
+       ad_name=excluded.ad_name, spend=excluded.spend, impressions=excluded.impressions, clicks=excluded.clicks,
+       meta_purchases=excluded.meta_purchases, meta_value=excluded.meta_value,
+       outbound_clicks=excluded.outbound_clicks, lpv=excluded.lpv`,
+    [d.date_start, acct, d.campaign_id, d.campaign_name, d.adset_id, d.adset_name, d.ad_id, d.ad_name,
+     +d.spend || 0, +d.impressions || 0, +d.inline_link_clicks || 0, purchases(d.actions), purchases(d.action_values),
+     actionCount(d.outbound_clicks, 'outbound_click'), actionCount(d.actions, 'landing_page_view')]
+  );
+}
+
 export async function syncMeta(days) {
   const token = process.env.META_ACCESS_TOKEN;
   const accounts = (process.env.META_AD_ACCOUNTS || 'act_633132499457726').split(',').map((s) => s.trim()).filter(Boolean);
@@ -84,18 +100,7 @@ export async function syncMeta(days) {
       const j = await r.json();
       if (j.error) { out[acct] = { error: j.error.message, rows }; break; }
       for (const d of j.data || []) {
-        await q(
-          `insert into ad_spend (date, account_id, campaign_id, campaign_name, adset_id, adset_name, ad_id, ad_name,
-             spend, impressions, clicks, meta_purchases, meta_value, outbound_clicks, lpv)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-           on conflict (date, ad_id) do update set campaign_name=excluded.campaign_name, adset_name=excluded.adset_name,
-             ad_name=excluded.ad_name, spend=excluded.spend, impressions=excluded.impressions, clicks=excluded.clicks,
-             meta_purchases=excluded.meta_purchases, meta_value=excluded.meta_value,
-             outbound_clicks=excluded.outbound_clicks, lpv=excluded.lpv`,
-          [d.date_start, acct, d.campaign_id, d.campaign_name, d.adset_id, d.adset_name, d.ad_id, d.ad_name,
-           +d.spend || 0, +d.impressions || 0, +d.inline_link_clicks || 0, purchases(d.actions), purchases(d.action_values),
-           actionCount(d.outbound_clicks, 'outbound_click'), actionCount(d.actions, 'landing_page_view')]
-        );
+        await saveInsight(acct, d);
         rows++;
       }
       url = j.paging?.next || null;

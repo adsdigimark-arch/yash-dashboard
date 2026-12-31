@@ -271,7 +271,7 @@ async function loadAll() {
 }
 function render() {
   S.F = Funnel.build(S.D, { est: S.est }); S.show = 200;
-  $('#lastSync').textContent = window.PREVIEW ? 'preview' : S.D.lastSync ? 'synced ' + ist(S.D.lastSync.at) : '';
+  $('#lastSync').textContent = window.PREVIEW ? 'preview' : S.D.fresh?.ads_at ? 'ads updated ' + ist(S.D.fresh.ads_at) : S.D.lastSync ? 'synced ' + ist(S.D.lastSync.at) : '';
   renderKpis(); renderOver(); renderAds(); renderLeads(); renderSetup();
 }
 
@@ -587,7 +587,7 @@ function renderSetup() {
   const meta = l?.meta, bad = meta && (meta.error || Object.values(meta).map((x) => x?.error).find(Boolean));
   const line = (n, cls, t) => `<div class="status"><span class="pill ${cls}">${n}</span><span class="sub">${esc(t)}</span></div>`;
   $('#setupStatus').innerHTML = '<h3>Connections</h3>' +
-    line('Meta Ads', !meta || meta.skipped ? 'warn' : bad ? 'bad' : 'good', (!meta || meta.skipped ? 'Not connected. ' : bad ? 'Meta says: ' + bad + '. ' : 'Connected. ') + (f.spend_to ? `Spend filled in up to ${dmy(f.spend_to)}.` : '')) +
+    line('Meta Ads', f.ads_at && (!meta || meta.skipped) ? (Date.now() - new Date(f.ads_at) < 36 * 3600e3 ? 'good' : 'warn') : !meta || meta.skipped ? 'warn' : bad ? 'bad' : 'good', (f.ads_at && (!meta || meta.skipped) ? `Daily update last ran ${ist(f.ads_at)}. ` : !meta || meta.skipped ? 'Not connected. ' : bad ? 'Meta says: ' + bad + '. ' : 'Connected. ') + (f.spend_to ? `Spend filled in up to ${dmy(f.spend_to)}.` : '')) +
     line('Landing page tracking', f.touches ? 'good' : 'warn', f.touches ? `Last visit ${ist(f.touch_at)}.` : 'No visits recorded yet.') +
     line('₹51 orders', f.entry_to ? 'good' : 'warn', f.entry_to ? `Latest order ${ist(f.entry_to)}.` : 'None yet.') +
     line('TagMango webhook', f.hook?.saved ? 'good' : 'warn', !f.hook ? 'No message from TagMango yet.' : `Last message ${ist(f.hook.at)}, ${f.hook.saved ? 'order saved' : 'not saved (failed payment or missing details)'}.`) +
