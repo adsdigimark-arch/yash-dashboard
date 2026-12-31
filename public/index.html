@@ -136,7 +136,8 @@ tr.rest td{color:var(--muted)}
 <body>
 <div id="gate">
   <h1>Yash Kapadne · Ad Sales</h1>
-  <input id="pass" type="password" placeholder="Passcode" autofocus autocomplete="current-password">
+  <input id="pass" type="text" placeholder="Passcode" autofocus autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <button class="btn" id="pasteBtn" type="button" style="width:100%;margin-bottom:8px">Paste passcode</button>
   <button class="btn primary" id="go" style="width:100%">Open dashboard</button>
   <p class="sub" id="gateMsg"></p>
 </div>
@@ -245,13 +246,20 @@ async function api(path, opts = {}) {
   return r.json();
 }
 function showGate(msg) { $('#gate').classList.remove('hide'); $('#app').classList.add('hide'); $('#gateMsg').textContent = msg || ''; }
+// copies from a chat can bring quotes, spaces or long dashes along
+const cleanPass = (x) => String(x).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[^a-z0-9-]/g, '');
 async function enter() {
-  S.pass = ($('#pass').value || S.pass).trim().toLowerCase().replace(/\s+/g, '');
+  S.pass = cleanPass($('#pass').value || S.pass);
+  if (!S.pass) return showGate('Type or paste the passcode first.');
   try { await loadAll(); } catch (e) { if (e.message !== 'unauthorized') showGate(e.message); return; }
   store('yk_pass', S.pass);
   $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
   if (!window.PREVIEW) api('/api/sync?auto=1&days=3', { method: 'POST' }).then((r) => { if (!r.skipped) loadAll(); }).catch(() => {});
 }
+$('#pasteBtn').onclick = async () => {
+  try { $('#pass').value = cleanPass(await navigator.clipboard.readText()); enter(); }
+  catch { $('#gateMsg').textContent = 'The browser did not allow pasting. Please type the passcode.'; $('#pass').focus(); }
+};
 $('#go').onclick = enter; $('#pass').onkeydown = (e) => e.key === 'Enter' && enter();
 
 let seq = 0;
@@ -599,6 +607,9 @@ $('#syncBtn').onclick = async () => { const b = $('#syncBtn'); b.disabled = true
 $('#from').value = S.from; $('#to').value = S.to;
 // In January to March the page opens from last January, so a new year does not start empty.
 if (S.from.slice(0, 4) !== S.to.slice(0, 4)) pick('#presets', null);
+// Private one-tap link: /#k=<passcode>. The part after # never reaches the server, and it is removed from the address bar.
+const key = new URLSearchParams(location.hash.slice(1)).get('k');
+if (key) { S.pass = cleanPass(key); history.replaceState(null, '', location.pathname); }
 if (S.pass || window.PREVIEW) enter();
 </script>
 </body>
