@@ -1,5 +1,5 @@
 // Public collector for public/t.js. Body is text/plain JSON (sendBeacon, no CORS preflight).
-import { q, normEmail, normPhone, idKeys, isPaid, adParams, resolveAd } from './_lib.js';
+import { q, normEmail, normPhone, idKeys, isPaid, adParams, resolveAd, lastParam } from './_lib.js';
 import { attributeByKeys } from './_attribute.js';
 
 const CORS = {
@@ -30,7 +30,7 @@ export async function POST(req) {
   try { u = new URL(b.url); } catch {}
   // Ad params come from the landing URL, or from the session copy t.js keeps
   // so that later pages on the same visit still carry them.
-  const t = await resolveAd(adParams((k) => u?.searchParams.get(k), b.ad || {}));
+  const t = await resolveAd(adParams(lastParam(u), b.ad || {}));
   const email = normEmail(b.email);
   const phone = normPhone(b.phone);
   const name = cut(b.name, 120);

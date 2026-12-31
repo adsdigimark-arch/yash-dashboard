@@ -91,7 +91,7 @@ export async function fetchRazorpayPayment(payId) {
 export function clickIds(raw) {
   const out = {};
   (function walk(o) {
-    if (typeof o === 'string' && /^https?:\/\/.*[?&](fbclid|ast_vid|ad_id)=/.test(o)) {
+    if (typeof o === 'string' && /^https?:\/\/.*[?&](fbclid|ast_vid|ad_id|utm_adid)=/.test(o)) {
       try { new URL(o).searchParams.forEach((v, k) => take(k, v)); } catch {}
     }
     if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { take(k, v); walk(v); }
@@ -100,7 +100,8 @@ export function clickIds(raw) {
     k = String(k).toLowerCase();
     if (typeof v !== 'string' && typeof v !== 'number') return;
     v = String(v);
-    if (k === 'fbclid' && v.length > 15) out.fbclid ||= v;
+    if (k === 'utm_adid') k = 'ad_id';
+    if (k === 'fbclid' && v.length > 15 && !/[{}]/.test(v)) out.fbclid ||= v;
     if (k === 'ast_vid' && /^[\w-]{6,64}$/.test(v)) out.vid ||= v;
     if (['ad_id', 'adset_id', 'campaign_id'].includes(k) && /^\d{10,}$/.test(v)) out[k] ||= v;
   }

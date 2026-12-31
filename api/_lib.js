@@ -58,15 +58,18 @@ export function isPaid(t) {
 
 // Ad fields from a landing URL's query string. Growthat ads use utm_id / utm_creative = ad id
 // and utm_adset = ad set id; our own template uses campaign_id / adset_id / ad_id.
+// Ads may carry "fbclid={{fbclid}}", which Meta does not fill in, followed by the real fbclid: take the last usable value.
+export const usable = (x) => (x && !/[{}]/.test(x) ? String(x) : null);
+export const lastParam = (u) => (k) => u?.searchParams.getAll(k).filter(usable).at(-1) || null;
 export function adParams(get, fallback = {}) {
   const v = (...keys) => {
-    for (const k of keys) { const x = get(k) || fallback[k]; if (x) return String(x).slice(0, 300); }
+    for (const k of keys) { const x = usable(get(k)) || usable(fallback[k]); if (x) return String(x).slice(0, 300); }
     return null;
   };
   return {
     utm_source: v('utm_source'), utm_medium: v('utm_medium'), utm_campaign: v('utm_campaign'),
     utm_term: v('utm_term'), utm_content: v('utm_content'),
-    campaign_id: v('campaign_id'), adset_id: v('adset_id', 'utm_adset'), ad_id: v('ad_id', 'utm_creative'),
+    campaign_id: v('campaign_id'), adset_id: v('adset_id', 'utm_adset'), ad_id: v('ad_id', 'utm_adid', 'utm_creative'),
     utm_id: v('utm_id'), fbclid: v('fbclid'),
   };
 }

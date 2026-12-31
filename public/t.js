@@ -7,7 +7,7 @@
   var s = document.currentScript;
   var ENDPOINT = (s && s.src ? new URL(s.src).origin : '') + '/api/t';
   var AD_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-    'campaign_id', 'utm_id', 'adset_id', 'ad_id', 'utm_adset', 'utm_creative', 'fbclid'];
+    'campaign_id', 'utm_id', 'adset_id', 'ad_id', 'utm_adset', 'utm_creative', 'utm_adid', 'fbclid'];
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} }
@@ -21,9 +21,11 @@
   setCookie('_ast_vid', vid); ls('_ast_vid', vid);
 
   // ad params live for the browser session so later pages of the same visit keep them
+  // a link can carry an unfilled "fbclid={{fbclid}}" before the real one, so the last filled value wins
   var qs = new URLSearchParams(location.search), ad = null;
-  for (var i = 0; i < AD_KEYS.length; i++) if (qs.get(AD_KEYS[i])) { ad = {}; break; }
-  if (ad) { AD_KEYS.forEach(function (k) { if (qs.get(k)) ad[k] = qs.get(k); }); ss('_ast_ad', JSON.stringify(ad)); }
+  function qv(k) { return qs.getAll(k).filter(function (x) { return x && !/[{}]/.test(x); }).pop(); }
+  for (var i = 0; i < AD_KEYS.length; i++) if (qv(AD_KEYS[i])) { ad = {}; break; }
+  if (ad) { AD_KEYS.forEach(function (k) { if (qv(k)) ad[k] = qv(k); }); ss('_ast_ad', JSON.stringify(ad)); }
   else { try { ad = JSON.parse(ss('_ast_ad') || 'null'); } catch (e) {} }
 
   function send(type, extra) {
@@ -75,7 +77,7 @@
     try {
       var u = new URL(a.href, location.href);
       if (!/^https?:$/.test(u.protocol) || u.hostname === location.hostname || !CHECKOUT.test(u.hostname)) return false;
-      if (ad) AD_KEYS.forEach(function (k) { if (ad[k] && !u.searchParams.get(k)) u.searchParams.set(k, ad[k]); });
+      if (ad) AD_KEYS.forEach(function (k) { if (ad[k] && (!u.searchParams.get(k) || /[{}]/.test(u.searchParams.get(k)))) u.searchParams.set(k, ad[k]); });
       u.searchParams.set('ast_vid', vid);
       a.href = u.toString();
       return true;
