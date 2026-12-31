@@ -235,7 +235,7 @@ const dayStr = (off) => new Date(Date.now() + 5.5 * 3600e3 - off * 86400e3).toIS
 const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
 const per = (a, b) => b ? inr(a / b) : '–';
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
-const S = { pass: store('yk_pass') || '', from: dayStr(0).slice(0, 4) + '-01-01', to: dayStr(0), est: true, level: 'creative', sort: { k: 'b9', d: -1 }, open: new Set(), show: 200, D: null, F: null, buyers: null };
+const S = { pass: store('yk_pass') || '', from: dayStr(90).slice(0, 4) + '-01-01', to: dayStr(0), est: true, level: 'creative', sort: { k: 'b9', d: -1 }, open: new Set(), show: 200, D: null, F: null, buyers: null };
 
 async function api(path, opts = {}) {
   if (window.PREVIEW) return window.PREVIEW(path, opts);
@@ -596,6 +596,8 @@ $$('#level button').forEach((b) => (b.onclick = () => { pick('#level', b); S.lev
 $$('#tabs button').forEach((b) => (b.onclick = () => { pick('#tabs', b); ['over', 'ads', 'leads', 'pay', 'import', 'setup'].forEach((t) => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t)); if (b.dataset.t === 'pay' && !S.buyers) loadPayments(); }));
 $('#syncBtn').onclick = async () => { const b = $('#syncBtn'); b.disabled = true; b.textContent = 'Syncing…'; try { if (!window.PREVIEW) await api('/api/sync?days=7', { method: 'POST' }); await loadAll(); } catch (e) {} finally { b.disabled = false; b.textContent = 'Sync now'; } };
 $('#from').value = S.from; $('#to').value = S.to;
+// In January to March the page opens from last January, so a new year does not start empty.
+if (S.from.slice(0, 4) !== S.to.slice(0, 4)) pick('#presets', null);
 if (S.pass || window.PREVIEW) enter();
 </script>
 </body>
