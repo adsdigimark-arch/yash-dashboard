@@ -51,10 +51,12 @@ export function fromGeneric(b, source = 'tagmango') {
   // TagMango's own export has many amount/date-like columns (TDS Amount, Refund Amount, TAN Validated...),
   // so its exact columns are tried first and the misleading ones are never used.
   const g = (re) => pick(Object.fromEntries(Object.entries(flat).filter(([k]) => !/tds|refund|discount|gst|commission|convenience|validated|updated/i.test(k))), re);
-  const money = f(/^amount_received_sub_?$/i) || g(/(^|[._])(amount|price|total|amount_?paid|paid_?amount|final_?amount|amount_?received)(_inr|_rs)?$/i) || g(/mango_?price/i);
+  // TagMango's webhook sends amount (before discount) and amountPayable (what was really paid)
+  const money = f(/^amount_received_sub_?$/i) || f(/^amountPayable$/) || g(/(^|[._])(amount|price|total|amount_?paid|paid_?amount|final_?amount|amount_?received)(_inr|_rs)?$/i) || g(/mango_?price/i);
   let amount = parseFloat(String(money || '0').replace(/[^\d.]/g, '')) || 0;
+  if (flat.amountPayable != null && +flat.exchangeRate > 0) amount = Math.round(amount * flat.exchangeRate * 100) / 100;
   if (/paise/i.test(Object.keys(flat).join(' '))) amount /= 100;
-  const when = g(/order_?date|created|paid_?at|payment_?date|transaction_?date/i) || g(/(^|[._])(date|time|timestamp)/i);
+  const when = f(/^orderTime$/) || g(/order_?date|created|paid_?at|payment_?date|transaction_?date/i) || g(/(^|[._])(date|time|timestamp)/i);
   const d = parseWhen(when);
   const id = f(/(order|payment|transaction|txn)_?id$|^id$|\.id$/i) || `${f(/mail/i)}-${amount}-${d.toISOString().slice(0, 16)}`;
   // a Razorpay dashboard export: key by payment id so it merges with API/Woo rows later
