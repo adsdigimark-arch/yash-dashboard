@@ -159,7 +159,7 @@ tr.rest td{color:var(--muted)}
   <div id="notes"></div>
   <div class="tabs" id="tabs">
     <button data-t="over" class="on">Overview</button><button data-t="ads">Ads</button><button data-t="leads">Leads</button>
-    <button data-t="pay">Payments</button><button data-t="import">Import</button><button data-t="setup">Setup</button>
+    <button data-t="pay">Payments</button><button data-t="import">Import</button><button data-t="export">Export</button><button data-t="setup">Setup</button>
   </div>
   <section id="t-over">
     <div class="charts" id="charts"></div>
@@ -210,6 +210,16 @@ tr.rest td{color:var(--muted)}
       <h3>2026 history file (one time)</h3>
       <p>Loads past orders, estimated ads, Meta spend and the consultation sheet from the file you received with this dashboard.</p>
       <p><input type="file" id="fSeed" accept=".json"></p><button class="btn primary" id="bSeed">Load history</button><p class="sub" id="mSeed"></p>
+    </div>
+  </section>
+  <section id="t-export" class="panel hide">
+    <div class="section">
+      <h3>Export leads</h3>
+      <p>Choose who you want and download them as a CSV. It opens in Excel and Google Sheets. Dates follow the range at the top of the page.</p>
+      <div class="controls" style="margin-bottom:12px"><label>Who <select id="xStage"></select></label><label>Ad <select id="xAd"></select></label></div>
+      <p id="xInfo" role="status"></p>
+      <button class="btn primary" id="bExport">Download CSV</button>
+      <p class="sub">The file has names, phone numbers and emails, so share it only with people who need it.</p>
     </div>
   </section>
   <section id="t-setup" class="panel hide">
@@ -371,15 +381,22 @@ const Q = { exact: ['good', 'Exact', 'Tracked click'], high: ['muted', 'Estimate
 const qPill = (q) => `<span class="pill ${Q[q][0]}" title="${Q[q][2]}">${Q[q][1]}</span>`;
 const adOf = (l) => (l.ad ? S.D.ads[l.ad]?.n || l.ad : ''), gOf = (l) => (l.ad ? S.D.ads[l.ad]?.g || l.ad : '');
 const upText = (l) => (l.up === 'closed' ? '<span class="pill good">Closed</span>' : l.up === 'paid' ? '<span class="pill warn">Paid, not marked Closed</span>' : l.status ? `<span class="pill muted">${esc(l.status)}</span>` : '–');
-function leadRows() {
-  const s = $('#lq').value.trim().toLowerCase(), st = $('#lstage').value, g = $('#lad').value;
+function leadRows(s = $('#lq').value.trim().toLowerCase(), st = $('#lstage').value, g = $('#lad').value) {
   const T = { b9: (l) => l.kind === 'buyer', up: (l) => l.up === 'closed', open: (l) => l.up === 'paid', pend: (l) => l.pending_text, hot: (l) => /hot/i.test(l.status || '') && l.up !== 'closed', only: (l) => l.kind === 'entry', lead: (l) => l.kind === 'lead' };
   return S.F.leads.filter((l) => (!st || T[st](l)) && (!g || (g[0] === '~' ? l.q === g.slice(1) : gOf(l) === g)) && (!s || [l.n, l.p, l.e].some((x) => (x || '').toLowerCase().includes(s))));
 }
 function renderLeads() {
   const cur = $('#lad').value, gs = [...new Set(S.F.leads.map(gOf).filter(Boolean))].sort();
   $('#lad').innerHTML = '<option value="">All ads</option>' + gs.map((g) => `<option ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join('') + `<option value="~unclear" ${cur === '~unclear' ? 'selected' : ''}>Ad unclear</option><option value="~none" ${cur === '~none' ? 'selected' : ''}>Not in ₹51 list</option>`;
-  drawLeads();
+  const x = [$('#xStage').value, $('#xAd').value]; // the Export tab offers the same choices
+  $('#xStage').innerHTML = $('#lstage').innerHTML; $('#xAd').innerHTML = $('#lad').innerHTML;
+  $('#xStage').value = x[0]; $('#xAd').value = x[1]; if (!$('#xAd').value) $('#xAd').value = '';
+  drawLeads(); drawExport();
+}
+const exportRows = () => leadRows('', $('#xStage').value, $('#xAd').value);
+function drawExport() {
+  const n = exportRows().length;
+  $('#xInfo').textContent = `${n0(n)} ${n === 1 ? 'lead' : 'leads'}, ${dmy(S.from)} to ${dmy(S.to)}.`; $('#bExport').disabled = !n;
 }
 function drawLeads() {
   const R = leadRows();
@@ -413,8 +430,11 @@ function saveCsv(name, head, rows) {
   a.href = URL.createObjectURL(new Blob(['\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
   a.download = `${name}_${S.from}_${S.to}.csv`; a.click();
 }
-$('#leadsCsv').onclick = () => saveCsv('leads', ['Name', 'Phone', 'Email', '51 signup', 'Ad', 'Ad group', 'Ad match', 'Possible ads', '999 batch', '1:1 status', 'Program', 'Paid', 'Pending', 'Comment'],
-  leadRows().map((l) => [l.n, l.p, l.e, l.et ? ist(l.et) : l.kind === 'lead' ? 'Not bought yet' : '', adOf(l), gOf(l), Q[l.q][1], l.q === 'exact' ? '' : l.alt, l.kind === 'buyer' ? l.day : '', l.up === 'closed' ? 'Closed' : l.up === 'paid' ? 'Paid, not marked Closed' : l.status, l.service, l.got || '', l.pending_text, l.comment]));
+const leadsCsv = (rows, name = 'leads') => saveCsv(name, ['Name', 'Phone', 'Email', '51 signup', 'Ad', 'Ad group', 'Ad match', 'Possible ads', '999 batch', '1:1 status', 'Program', 'Paid', 'Pending', 'Comment'],
+  rows.map((l) => [l.n, l.p, l.e, l.et ? ist(l.et) : l.kind === 'lead' ? 'Not bought yet' : '', adOf(l), gOf(l), Q[l.q][1], l.q === 'exact' ? '' : l.alt, l.kind === 'buyer' ? l.day : '', l.up === 'closed' ? 'Closed' : l.up === 'paid' ? 'Paid, not marked Closed' : l.status, l.service, l.got || '', l.pending_text, l.comment]));
+$('#leadsCsv').onclick = () => leadsCsv(leadRows());
+$('#xStage').onchange = $('#xAd').onchange = drawExport;
+$('#bExport').onclick = () => leadsCsv(exportRows(), $('#xStage').value ? 'leads_' + { b9: 'bought_999', up: '1to1_closed', open: 'paid_not_closed', pend: 'payment_pending', hot: 'hot', only: 'only_51', lead: 'not_bought' }[$('#xStage').value] : 'leads');
 $('#adsCsv').onclick = () => { const { main, rest } = adRows(), f = (a, b) => (b ? Math.round(a / b) : '');
   saveCsv('ads_' + S.level, ['Name', 'Spend', '51 signups', 'Cost per signup', '999 buyers', 'Cost per 999 buyer', '1:1 closed', '1:1 collected', 'Meta purchases'],
     [...main, ...rest].map((n) => [n.name, Math.round(n.spend), n.su, f(n.spend, n.su), n.b9, f(n.spendC, n.b9), n.up, n.got, n.mp])); };
@@ -654,7 +674,7 @@ $$('#presets button').forEach((b) => (b.onclick = () => { pick('#presets', b); c
 $('#from').onchange = $('#to').onchange = () => { const a = $('#from').value, b = $('#to').value; if (!a || !b || a > b) return; pick('#presets', null); setRange(a, b); };
 $$('#est button').forEach((b) => (b.onclick = () => { pick('#est', b); S.est = b.dataset.e === '1'; render(); if (S.buyers) renderBuyers(); }));
 $$('#level button').forEach((b) => (b.onclick = () => { pick('#level', b); S.level = b.dataset.l; S.open.clear(); renderAds(); }));
-$$('#tabs button').forEach((b) => (b.onclick = () => { pick('#tabs', b); ['over', 'ads', 'leads', 'pay', 'import', 'setup'].forEach((t) => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t)); if (b.dataset.t === 'pay' && !S.buyers) loadPayments(); }));
+$$('#tabs button').forEach((b) => (b.onclick = () => { pick('#tabs', b); ['over', 'ads', 'leads', 'pay', 'import', 'export', 'setup'].forEach((t) => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t)); if (b.dataset.t === 'pay' && !S.buyers) loadPayments(); }));
 $('#syncBtn').onclick = async () => { const b = $('#syncBtn'); b.disabled = true; b.textContent = 'Syncing…'; try { if (!window.PREVIEW) await api('/api/sync?days=7', { method: 'POST' }); await loadAll(); } catch (e) {} finally { b.disabled = false; b.textContent = 'Sync now'; } };
 $('#from').value = S.from; $('#to').value = S.to;
 // In January to March the page opens from last January, so a new year does not start empty.
