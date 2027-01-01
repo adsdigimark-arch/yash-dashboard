@@ -177,7 +177,7 @@ tr.rest td{color:var(--muted)}
     <div class="toolbar">
       <div class="controls">
         <input type="text" id="lq" placeholder="Search name, phone, email" style="min-width:210px">
-        <select id="lstage" aria-label="Stage"><option value="">All leads</option><option value="b9">Bought 999</option><option value="up">1:1 closed</option><option value="open">Paid, not marked Closed</option><option value="pend">Payment pending</option><option value="hot">Hot lead, not closed</option><option value="only">Only ₹51</option></select>
+        <select id="lstage" aria-label="Stage"><option value="">All leads</option><option value="b9">Bought 999</option><option value="up">1:1 closed</option><option value="open">Paid, not marked Closed</option><option value="pend">Payment pending</option><option value="hot">Hot lead, not closed</option><option value="only">Only ₹51</option><option value="lead">Not bought yet (imported)</option></select>
         <select id="lad" aria-label="Ad"></select>
       </div>
       <div class="controls"><span class="sub" id="lcount"></span><button class="btn" id="leadsCsv">Download CSV</button></div>
@@ -189,18 +189,22 @@ tr.rest td{color:var(--muted)}
     <div class="tablewrap"><table id="buyersTable"></table></div>
   </section>
   <section id="t-import" class="panel hide">
-    <div class="grid2" style="border-bottom:1px solid var(--line)">
-      <div class="section">
-        <h3>1:1 consultation sheet</h3>
-        <p>Open the Master Sheet tab, choose File → Download → CSV, and upload it here. Uploading again updates the same people.</p>
-        <p><input type="file" id="fSheet" accept=".csv"></p><button class="btn primary" id="bSheet">Import sheet</button><p class="sub" id="mSheet"></p>
+    <div class="section" style="border-bottom:1px solid var(--line)">
+      <h3>TagMango leads and orders</h3>
+      <p>Choose the CSV you downloaded from TagMango. You see what is in it before anything is saved. Uploading the same file again does not count anyone twice.</p>
+      <p><input type="file" id="fTm" accept=".csv" aria-label="TagMango CSV file"></p>
+      <div id="tmBox" class="hide">
+        <p id="tmInfo"></p>
+        <div id="tmProducts" role="group" aria-label="Products to import"></div>
+        <p><label>Count these orders as <select id="pTier"><option value="">Read from price</option><option value="frontend">₹51 bootcamp</option><option value="backend">₹999 offer</option><option value="program">1:1 program (incl. instalments)</option></select></label></p>
+        <button class="btn primary" id="bTm">Import</button>
       </div>
-      <div class="section">
-        <h3>TagMango orders</h3>
-        <p>Upload the orders CSV as it comes from TagMango. The product is read from the price; choose it yourself for 1:1 instalments.</p>
-        <select id="pTier"><option value="">Read from price</option><option value="frontend">₹51 bootcamp</option><option value="backend">₹999 offer</option><option value="program">1:1 program (incl. instalments)</option></select>
-        <p><input type="file" id="fPay" accept=".csv"></p><button class="btn primary" id="bPay">Import orders</button><p class="sub" id="mPay"></p>
-      </div>
+      <p class="sub" id="mTm" role="status"></p>
+    </div>
+    <div class="section" style="border-bottom:1px solid var(--line)">
+      <h3>1:1 consultation sheet</h3>
+      <p>Open the Master Sheet tab, choose File → Download → CSV, and upload it here. Uploading again updates the same people.</p>
+      <p><input type="file" id="fSheet" accept=".csv"></p><button class="btn primary" id="bSheet">Import sheet</button><p class="sub" id="mSheet"></p>
     </div>
     <div class="section">
       <h3>2026 history file (one time)</h3>
@@ -363,13 +367,13 @@ function renderAds() {
 }
 
 // ---- Leads ----
-const Q = { exact: ['good', 'Exact', 'Tracked click'], high: ['muted', 'Estimated · high', 'Estimated from the hour of purchase, 85% or more'], medium: ['muted', 'Estimated · medium', 'Estimated from the hour of purchase, 50 to 85%'], unclear: ['warn', 'Ad unclear', 'No single ad could be picked'], none: ['bad', 'Not in ₹51 list', 'No ₹51 order found for this person'] };
+const Q = { exact: ['good', 'Exact', 'Tracked click'], high: ['muted', 'Estimated · high', 'Estimated from the hour of purchase, 85% or more'], medium: ['muted', 'Estimated · medium', 'Estimated from the hour of purchase, 50 to 85%'], unclear: ['warn', 'Ad unclear', 'No single ad could be picked'], none: ['bad', 'Not in ₹51 list', 'No ₹51 order found for this person'], noad: ['muted', 'No ad info', 'The imported file did not say which ad'] };
 const qPill = (q) => `<span class="pill ${Q[q][0]}" title="${Q[q][2]}">${Q[q][1]}</span>`;
 const adOf = (l) => (l.ad ? S.D.ads[l.ad]?.n || l.ad : ''), gOf = (l) => (l.ad ? S.D.ads[l.ad]?.g || l.ad : '');
 const upText = (l) => (l.up === 'closed' ? '<span class="pill good">Closed</span>' : l.up === 'paid' ? '<span class="pill warn">Paid, not marked Closed</span>' : l.status ? `<span class="pill muted">${esc(l.status)}</span>` : '–');
 function leadRows() {
   const s = $('#lq').value.trim().toLowerCase(), st = $('#lstage').value, g = $('#lad').value;
-  const T = { b9: (l) => l.kind === 'buyer', up: (l) => l.up === 'closed', open: (l) => l.up === 'paid', pend: (l) => l.pending_text, hot: (l) => /hot/i.test(l.status || '') && l.up !== 'closed', only: (l) => l.kind === 'entry' };
+  const T = { b9: (l) => l.kind === 'buyer', up: (l) => l.up === 'closed', open: (l) => l.up === 'paid', pend: (l) => l.pending_text, hot: (l) => /hot/i.test(l.status || '') && l.up !== 'closed', only: (l) => l.kind === 'entry', lead: (l) => l.kind === 'lead' };
   return S.F.leads.filter((l) => (!st || T[st](l)) && (!g || (g[0] === '~' ? l.q === g.slice(1) : gOf(l) === g)) && (!s || [l.n, l.p, l.e].some((x) => (x || '').toLowerCase().includes(s))));
 }
 function renderLeads() {
@@ -382,7 +386,7 @@ function drawLeads() {
   $('#lcount').textContent = n0(R.length) + (R.length === 1 ? ' lead' : ' leads');
   $('#leadsTable').innerHTML = R.length ? `<thead><tr>${['Lead', '₹51 signup', 'Came from ad', '999 batch', '1:1 status', 'Paid', 'Pending'].map((h, i) => `<th style="cursor:default" class="${i < 5 ? 'l' : ''}">${h}</th>`).join('')}</tr></thead><tbody>` +
     R.slice(0, S.show).map((l, i) => `<tr class="clickable" tabindex="0" data-i="${i}"><td class="wrapc"><b>${esc(l.n || '—')}</b><div class="sub">${esc(l.p || '')} ${esc(l.e || '')}</div></td>
-      <td class="l">${l.et ? ist(l.et) : '–'}</td><td class="l wrapc">${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(gOf(l))}</a><br>` : ''}${qPill(l.q)}</td>
+      <td class="l">${l.et ? ist(l.et) : l.kind === 'lead' ? `<span class="pill warn">Not bought yet</span><div class="sub">${ist(l.lt)}</div>` : '–'}</td><td class="l wrapc">${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(gOf(l))}</a><br>` : ''}${qPill(l.q)}</td>
       <td class="l">${l.kind === 'buyer' ? dmy(l.day) : '–'}</td><td class="l">${upText(l)}${l.service ? `<div class="sub">${esc(l.service)}</div>` : ''}</td>
       <td>${l.got ? inr(l.got) : l.up === 'closed' ? '<span class="sub">not filled</span>' : '–'}</td><td>${l.pend ? inr(l.pend) : l.pending_text ? esc(l.pending_text) : '–'}</td></tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="empty">No leads match these filters.</td></tr></tbody>';
@@ -396,7 +400,7 @@ function openDrawer(h) { $('#drawer').innerHTML = `<button class="btn" style="fl
 const kv = (a) => `<div class="kv">${a.filter((x) => x[1]).map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('')}</div>`;
 const sheetKv = (c) => kv([['Batch', dmy(c.d || (c.batch_date || '').slice(0, 10))], ['Industry', esc(c.industry)], ['Meeting', esc([c.meeting || c.meeting_date, c.attended].filter(Boolean).join(' · '))], ['Status', esc(c.status)], ['Program', esc(c.service)], ['Paid', esc(c.paid_text)], ['Pending', esc(c.pending_text)], ['Comment', esc(c.comment)], ['Follow-up 1', esc(c.followup1)], ['Follow-up 2', esc(c.followup2)]]);
 function openLead(l) {
-  openDrawer(`<h2>${esc(l.n || l.p || 'Lead')}</h2>${kv([['Phone', esc(l.p)], ['Email', esc(l.e)], ['₹51 signup', l.et ? ist(l.et) : ''], ['Ad', `${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(adOf(l))}</a> ` : ''}${qPill(l.q)}`], ['Possible ads', l.q !== 'exact' ? esc(l.alt) : '']])}
+  openDrawer(`<h2>${esc(l.n || l.p || 'Lead')}</h2>${kv([['Phone', esc(l.p)], ['Email', esc(l.e)], ['₹51 signup', l.et ? ist(l.et) : l.kind === 'lead' ? 'Not bought yet' : ''], ['Lead date', l.lt ? ist(l.lt) : ''], ['Ad', `${l.ad ? `<a class="adlink" data-ad="${esc(l.ad)}">${esc(adOf(l))}</a> ` : ''}${qPill(l.q)}`], ['Possible ads', l.q !== 'exact' ? esc(l.alt) : '']])}
     ${l.kind === 'buyer' && !l.fromPay ? `<h3 style="margin:18px 0 0;font-size:15px">Consultation sheet</h3>${sheetKv(l)}` : ''}
     ${l.eid && !window.PREVIEW ? '<button class="btn" id="jbtn">See page visits and payments</button>' : ''}`);
   if ($('#jbtn')) $('#jbtn').onclick = () => openJourney(l.eid);
@@ -410,7 +414,7 @@ function saveCsv(name, head, rows) {
   a.download = `${name}_${S.from}_${S.to}.csv`; a.click();
 }
 $('#leadsCsv').onclick = () => saveCsv('leads', ['Name', 'Phone', 'Email', '51 signup', 'Ad', 'Ad group', 'Ad match', 'Possible ads', '999 batch', '1:1 status', 'Program', 'Paid', 'Pending', 'Comment'],
-  leadRows().map((l) => [l.n, l.p, l.e, l.et ? ist(l.et) : '', adOf(l), gOf(l), Q[l.q][1], l.q === 'exact' ? '' : l.alt, l.kind === 'buyer' ? l.day : '', l.up === 'closed' ? 'Closed' : l.up === 'paid' ? 'Paid, not marked Closed' : l.status, l.service, l.got || '', l.pending_text, l.comment]));
+  leadRows().map((l) => [l.n, l.p, l.e, l.et ? ist(l.et) : l.kind === 'lead' ? 'Not bought yet' : '', adOf(l), gOf(l), Q[l.q][1], l.q === 'exact' ? '' : l.alt, l.kind === 'buyer' ? l.day : '', l.up === 'closed' ? 'Closed' : l.up === 'paid' ? 'Paid, not marked Closed' : l.status, l.service, l.got || '', l.pending_text, l.comment]));
 $('#adsCsv').onclick = () => { const { main, rest } = adRows(), f = (a, b) => (b ? Math.round(a / b) : '');
   saveCsv('ads_' + S.level, ['Name', 'Spend', '51 signups', 'Cost per signup', '999 buyers', 'Cost per 999 buyer', '1:1 closed', '1:1 collected', 'Meta purchases'],
     [...main, ...rest].map((n) => [n.name, Math.round(n.spend), n.su, f(n.spend, n.su), n.b9, f(n.spendC, n.b9), n.up, n.got, n.mp])); };
@@ -568,10 +572,58 @@ wire('#bSheet', '#fSheet', '#mSheet', async (t, say) => {
   const r = await send('consults', rows, {}, say);
   return `${r.saved} people saved, ${r.linked} linked to their ₹51 signup.${r.bad.length ? ` These dates could not be read, so their rows were skipped: ${r.bad.join(', ')}.` : ''}`;
 });
-wire('#bPay', '#fPay', '#mPay', async (t, say) => {
-  const r = await send('payments', parseCSV(t), { source: 'tagmango', tier: $('#pTier').value }, say);
-  return `${r.saved} orders saved, ${r.skipped} skipped (failed, or no amount or contact).`;
-});
+// TagMango file: read it here, let the user pick products, show the count, then save
+const TM = { rows: [], col: null, names: [], run: 0 };
+const tmCol = (row, re) => Object.keys(row).find((k) => re.test(k));
+const tmRows = () => { if (!TM.col) return TM.rows; const on = new Set($$('#tmProducts input:checked').map((x) => TM.names[x.value])); return TM.rows.filter((r) => on.has((r[TM.col] || '').trim())); };
+const many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
+async function tmSend(check, say) {
+  const rows = tmRows(), T = { orders: 0, added: 0, existing: 0, leads: 0, bought: 0, skipped: 0 };
+  for (let i = 0; i < rows.length; i += 200) {
+    say(`${check ? 'Checking' : 'Importing'} ${Math.min(i + 200, rows.length)} of ${rows.length}…`);
+    const r = await api('/api/import', { method: 'POST', body: JSON.stringify({ kind: 'tagmango', check, tier: $('#pTier').value, rows: rows.slice(i, i + 200) }) });
+    if (r.error) throw new Error(r.error);
+    for (const k in T) T[k] += r[k];
+  }
+  return T;
+}
+async function tmCheck() {
+  const run = ++TM.run, say = (t) => { if (run === TM.run) $('#mTm').textContent = t; };
+  $('#bTm').disabled = true;
+  if (!tmRows().length) return say('Tick at least one product.');
+  if (window.PREVIEW) return say('Import works once the dashboard is live.');
+  try {
+    const T = await tmSend(true, say); if (run !== TM.run) return;
+    say([T.orders && `${many(T.orders, 'paid order')}: ${n0(T.added)} new, ${n0(T.existing)} already here`, T.leads && `${many(T.leads, 'lead')} without a payment`, T.bought && `${many(T.bought, 'unpaid row')} left out (already bought)`, T.skipped && `${many(T.skipped, 'row')} without a phone or email will be skipped`].filter(Boolean).join('. ') + '. Nothing is saved yet.');
+    $('#bTm').disabled = !(T.orders + T.leads);
+  } catch (e) { say('Could not check the file: ' + e.message); }
+}
+$('#fTm').onchange = async () => {
+  const f = $('#fTm').files[0]; TM.run++; $('#tmBox').classList.add('hide'); $('#mTm').textContent = ''; if (!f) return;
+  const fail = (t) => ($('#mTm').textContent = t);
+  if (!/\.csv$/i.test(f.name)) return fail('This is not a CSV file. In Excel or Google Sheets, download it as CSV first.');
+  TM.rows = parseCSV(await f.text());
+  if (!TM.rows.length) return fail('This file has no rows.');
+  if (!tmCol(TM.rows[0], /mail|phone|mobile|whatsapp|contact/)) return fail('No phone or email column found in this file.');
+  TM.col = tmCol(TM.rows[0], /^(mango|product|offering|course)(_?(name|title))?$/);
+  const C = {}; if (TM.col) TM.rows.forEach((r) => { const k = (r[TM.col] || '').trim(); C[k] = (C[k] || 0) + 1; });
+  TM.names = Object.keys(C).sort((a, b) => C[b] - C[a]);
+  // the TagMango account also sells other products, so only this program's are ticked at first
+  const mine = TM.names.filter((k) => /linked\s*in/i.test(k));
+  $('#tmInfo').textContent = `${f.name}: ${many(TM.rows.length, 'row')}.` + (TM.names.length > 1 ? ' Tick only the products that belong to this program.' : '');
+  $('#tmProducts').innerHTML = TM.names.map((k, i) => `<label style="display:block;padding:5px 0"><input type="checkbox" value="${i}" ${mine.includes(k) ? 'checked' : ''}> ${esc(k || '(no product name)')} <span class="sub">${n0(C[k])}</span></label>`).join('');
+  $$('#tmProducts input').forEach((x) => (x.onchange = tmCheck));
+  $('#pTier').value = ''; $('#tmBox').classList.remove('hide'); tmCheck();
+};
+$('#bTm').onclick = async () => {
+  const run = ++TM.run, say = (t) => { if (run === TM.run) $('#mTm').textContent = t; }, lock = (on) => $$('#fTm, #bTm, #pTier, #tmProducts input').forEach((x) => (x.disabled = on));
+  lock(true);
+  try {
+    const T = await tmSend(false, say); await loadAll();
+    say(`Done. ${many(T.added, 'new order')} added, ${n0(T.existing)} updated, ${many(T.leads, 'lead')} without a payment saved${T.skipped ? `, ${n0(T.skipped)} skipped` : ''}.`);
+    $('#tmBox').classList.add('hide'); $('#fTm').value = '';
+  } catch (e) { say('Import stopped: ' + e.message + '. You can upload the same file again safely.'); } finally { lock(false); }
+};
 wire('#bSeed', '#fSeed', '#mSeed', async (t, say) => {
   const J = JSON.parse(t); if (J.type !== 'yash-history') throw new Error('This is not the history file.');
   for (const s of J.steps) await send(s.kind, s.rows, s.extra || {}, (x) => say(`${s.label}: ${x}`));

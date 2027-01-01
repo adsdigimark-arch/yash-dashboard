@@ -93,11 +93,13 @@ export async function attributePending(days = 60) {
 export async function upsertPayment(p) {
   const fromRzp = p.source === 'razorpay';
   const status = !fromRzp && p.source === 'woo' ? 'unconfirmed' : p.status || 'captured';
-  await q(
+  const saved = await q(
     `insert into payments (id, source, status, amount, currency, created_at, email, phone, name, product, method, raw, tier, rzp_confirmed)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      on conflict (id) do update set
-       status     = case when excluded.rzp_confirmed or not payments.rzp_confirmed then excluded.status else payments.status end,
+       -- a TagMango order already marked refunded stays refunded when an older CSV is uploaded
+       status     = case when payments.source='tagmango' and payments.status='refunded' then payments.status
+                         when excluded.rzp_confirmed or not payments.rzp_confirmed then excluded.status else payments.status end,
        amount     = case when excluded.rzp_confirmed or not payments.rzp_confirmed then excluded.amount else payments.amount end,
        created_at = case when excluded.rzp_confirmed or not payments.rzp_confirmed then excluded.created_at else payments.created_at end,
        rzp_confirmed = payments.rzp_confirmed or excluded.rzp_confirmed,
@@ -112,10 +114,13 @@ export async function upsertPayment(p) {
          when payments.source='woo' and excluded.source='razorpay' then coalesce(payments.raw, '{}'::jsonb) || jsonb_build_object('razorpay', excluded.raw)
          when excluded.source='woo' and payments.source='razorpay' then coalesce(excluded.raw, '{}'::jsonb) || jsonb_build_object('razorpay', payments.raw)
          when excluded.source='woo' and payments.raw ? 'razorpay' then coalesce(excluded.raw, '{}'::jsonb) || jsonb_build_object('razorpay', payments.raw->'razorpay')
-         else excluded.raw end`,
+         -- the CSV has no ad names, so what TagMango's live message said about the order is kept
+         when payments.source='tagmango' and payments.raw ? 'orderId' and not coalesce(excluded.raw, '{}'::jsonb) ? 'orderId' then coalesce(excluded.raw, '{}'::jsonb) || payments.raw
+         else excluded.raw end
+     returning raw`,
     [p.id, p.source, status, p.amount, p.currency || 'INR', p.created_at, p.email, p.phone,
      p.name, p.product, p.method, p.raw ? JSON.stringify(p.raw) : null, p.tier || tierFor(p.amount), fromRzp]
   );
   // payer email/phone also become an identity link between them
-  await attributePayment(p);
+  await attributePayment({ ...p, raw: saved.rows[0]?.raw ?? p.raw });
 }

@@ -60,7 +60,9 @@
       return Object.values(R);
     };
     const linked = new Set(buyers.map((b) => b.eid).filter(Boolean));
-    const leads = [...buyers, ...entries.filter((e) => !linked.has(e.id))].sort((a, b) => ((a.et ? istDay(a.et) : a.day) < (b.et ? istDay(b.et) : b.day) ? 1 : -1));
+    // imported people who have not paid: listed under Leads only, never counted in signups or rates
+    const unpaid = (D.unpaid || []).map((r) => ({ kind: 'lead', id: r.id, n: r.n, p: r.p, e: r.e, lt: r.t, day: istDay(r.t), ad: r.ad || null, q: r.ad ? 'exact' : 'noad' }));
+    const leads = [...buyers, ...entries.filter((e) => !linked.has(e.id)), ...unpaid].sort((a, b) => ((a.et ? istDay(a.et) : a.day) < (b.et ? istDay(b.et) : b.day) ? 1 : -1));
     return { entries, buyers, leads, total, months: Object.values(months).sort((a, b) => (a.mo < b.mo ? -1 : 1)), rows, cut, last };
   }
   root.Funnel = { build, istDay };

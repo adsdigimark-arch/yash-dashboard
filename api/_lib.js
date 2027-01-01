@@ -151,6 +151,8 @@ export function tierFor(amount) {
   return 'other';
 }
 
+export const LEAD_LABEL = 'TagMango lead'; // imported people without a payment
+
 export async function kvGet(k) {
   const r = await q('select v from kv where k=$1', [k]);
   return r.rows[0]?.v ?? null;

@@ -26,7 +26,7 @@ export function fromRazorpay(e) {
 }
 
 // Dates from exports: unix seconds, ISO, or Indian day-first "27/09/2026 14:05"
-function parseWhen(w) {
+export function parseWhen(w) {
   if (!w) return new Date();
   if (/^\d{10}$/.test(w)) return new Date(+w * 1000);
   const m = String(w).match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?/i);
